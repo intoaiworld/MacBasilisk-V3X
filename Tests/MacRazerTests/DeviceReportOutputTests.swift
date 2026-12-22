@@ -47,7 +47,7 @@ final class DeviceReportOutputTests: XCTestCase {
         XCTAssertTrue(text.contains("> Side buttons feel great"))
         XCTAssertTrue(text.contains("on your clipboard"))
         XCTAssertFalse(text.contains("```json"), "the report itself never goes in the link")
-        XCTAssertTrue(url.absoluteString.hasPrefix("https://github.com/liuru96/MacBasilisk-V3X/issues/new?"))
+        XCTAssertTrue(url.absoluteString.hasPrefix("https://github.com/intoaiworld/MacBasilisk-V3X/issues/new?"))
         let title = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "title" }?.value
         XCTAssertEqual(title, "New mouse: 2 of 3 passed: Razer Naga V3 Pro (0x00C4)")
 

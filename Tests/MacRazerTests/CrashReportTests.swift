@@ -401,13 +401,13 @@ final class CrashReportModelTests: XCTestCase {
         guard case .failed(let message) = m.state else { return XCTFail("\(m.state)") }
         XCTAssertTrue(m.canSend)
         XCTAssertTrue(message.contains("internet connection"))
-        XCTAssertTrue(message.hasSuffix("review it for private information before posting to https://github.com/liuru96/MacBasilisk-V3X/issues."))
+        XCTAssertTrue(message.hasSuffix("review it for private information before posting to https://github.com/intoaiworld/MacBasilisk-V3X/issues."))
     }
 
     func testRefusedDoesNotPointToAGitHubButtonThisWindowLacks() {
         let message = CrashReportModel.sendFailure(.refused)
         XCTAssertFalse(message.contains("GitHub"))
-        XCTAssertTrue(message.hasSuffix("You can still review it for private information before posting to https://github.com/liuru96/MacBasilisk-V3X/issues."))
+        XCTAssertTrue(message.hasSuffix("You can still review it for private information before posting to https://github.com/intoaiworld/MacBasilisk-V3X/issues."))
         XCTAssertTrue(DeviceTestView.sendFailure(.refused).contains("Open a GitHub issue"))
     }
 

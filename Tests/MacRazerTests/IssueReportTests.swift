@@ -128,9 +128,9 @@ final class IssueReportTests: XCTestCase {
 
     func testEveryFailureOffersTheContactAddress() {
         for outcome in [DeviceReportSender.Outcome.tooMany, .refused, .unavailable] {
-            XCTAssertTrue(DeviceTestView.sendFailure(outcome).contains("Copy and review the report before posting to https://github.com/liuru96/MacBasilisk-V3X/issues"))
-            XCTAssertTrue(DeviceTestView.sendFailure(outcome, emailHint: "report at https://github.com/liuru96/MacBasilisk-V3X/issues")
-                .hasSuffix("or report at https://github.com/liuru96/MacBasilisk-V3X/issues."))
+            XCTAssertTrue(DeviceTestView.sendFailure(outcome).contains("Copy and review the report before posting to https://github.com/intoaiworld/MacBasilisk-V3X/issues"))
+            XCTAssertTrue(DeviceTestView.sendFailure(outcome, emailHint: "report at https://github.com/intoaiworld/MacBasilisk-V3X/issues")
+                .hasSuffix("or report at https://github.com/intoaiworld/MacBasilisk-V3X/issues."))
         }
         XCTAssertTrue(DeviceTestView.sendFailure(.unavailable).contains("internet connection"))
         XCTAssertTrue(DeviceTestView.sendFailure(.tooMany).contains("too many from here today"))

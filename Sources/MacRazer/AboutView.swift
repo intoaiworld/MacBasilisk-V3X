@@ -63,7 +63,7 @@ struct AboutView: View {
                 Text("版本 \(AppInfo.displayVersion)（构建号 \(AppInfo.displayBuild)）")
                     .font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit()
                 HStack(spacing: 4) {
-                    Text("定制版 liuru96 · 原作者").font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text("定制版 intoaiworld · 原作者").font(.system(size: 12)).foregroundStyle(.secondary)
                     Link("SorcRR", destination: ProjectLinks.developer)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Color.razerGreenText)

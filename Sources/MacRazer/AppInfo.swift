@@ -54,12 +54,12 @@ enum ElsewhereLinks {
 }
 
 enum ProjectLinks {
-    static let repo = URL(string: "https://github.com/liuru96/MacBasilisk-V3X")!
+    static let repo = URL(string: "https://github.com/intoaiworld/MacBasilisk-V3X")!
     static let site = repo
     static let tip = URL(string: "https://ko-fi.com/sorcrr")!
     static let developer = URL(string: "https://github.com/SorcRR")!
     /// Privacy notice maintained by this fork.
-    static let privacy = URL(string: "https://github.com/liuru96/MacBasilisk-V3X/blob/master/PRIVACY.md")!
+    static let privacy = URL(string: "https://github.com/intoaiworld/MacBasilisk-V3X/blob/master/PRIVACY.md")!
 
     static let issues = repo.appendingPathComponent("issues")
     /// Where a report goes when Send can't: offline, over the daily cap, or refused.
@@ -120,7 +120,7 @@ enum ProjectLinks {
     /// `releases/latest` filtered drafts and prereleases on GitHub's side. The list does not,
     /// so that rule now lives in `ReleaseSpan` where it can be tested.
     static let releasesAPI =
-        URL(string: "https://api.github.com/repos/liuru96/MacBasilisk-V3X/releases?per_page=20")!
+        URL(string: "https://api.github.com/repos/intoaiworld/MacBasilisk-V3X/releases?per_page=20")!
 
     // Upstream, credited in the About window and NOTICE.md.
     static let openRazer = URL(string: "https://github.com/openrazer/openrazer")!

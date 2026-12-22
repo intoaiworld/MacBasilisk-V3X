@@ -92,18 +92,18 @@ final class UpdatePayloadCheckTests: XCTestCase {
 final class ReleaseDownloadLinkTests: XCTestCase {
     func testDownloadIsPinnedToTheAnnouncedVersion() {
         XCTAssertEqual(ProjectLinks.dmg(forVersion: "0.4.1").absoluteString,
-                       "https://github.com/liuru96/MacBasilisk-V3X/releases/download/v0.4.1/MacBasilisk-V3X.dmg")
+                       "https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v0.4.1/MacBasilisk-V3X.dmg")
         // Not a constant in disguise: the version really is what picks the release.
         XCTAssertEqual(ProjectLinks.dmg(forVersion: "1.0.0").absoluteString,
-                       "https://github.com/liuru96/MacBasilisk-V3X/releases/download/v1.0.0/MacBasilisk-V3X.dmg")
+                       "https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0/MacBasilisk-V3X.dmg")
     }
 
     func testTheReleasesOwnTagWinsOverTheUsualPrefix() {
         // The list parser accepts a tag with or without the `v`; the download has to as well,
         // or a release tagged `0.6.0` is announced and then 404s on every install.
         XCTAssertEqual(ProjectLinks.dmg(forVersion: "0.6.0", tag: "0.6.0").absoluteString,
-                       "https://github.com/liuru96/MacBasilisk-V3X/releases/download/0.6.0/MacBasilisk-V3X.dmg")
+                       "https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/0.6.0/MacBasilisk-V3X.dmg")
         XCTAssertEqual(ProjectLinks.dmg(forVersion: "0.6.0", tag: "v0.6.0").absoluteString,
-                       "https://github.com/liuru96/MacBasilisk-V3X/releases/download/v0.6.0/MacBasilisk-V3X.dmg")
+                       "https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v0.6.0/MacBasilisk-V3X.dmg")
     }
 }

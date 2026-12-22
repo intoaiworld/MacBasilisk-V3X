@@ -11,8 +11,8 @@ final class BasiliskUITests: XCTestCase {
         XCTAssertEqual(info["CFBundleIdentifier"] as? String, "io.github.liuru96.macbasilisk-v3x")
         XCTAssertEqual(info["MacBasiliskCustomBuild"] as? Bool, true)
         XCTAssertNil(info["MacRazerWorkerURL"])
-        XCTAssertEqual(ProjectLinks.releasesAPI.path, "/repos/liuru96/MacBasilisk-V3X/releases")
-        XCTAssertEqual(ProjectLinks.issues.path, "/liuru96/MacBasilisk-V3X/issues")
+        XCTAssertEqual(ProjectLinks.releasesAPI.path, "/repos/intoaiworld/MacBasilisk-V3X/releases")
+        XCTAssertEqual(ProjectLinks.issues.path, "/intoaiworld/MacBasilisk-V3X/issues")
     }
 
     @MainActor func testMenuMark() {

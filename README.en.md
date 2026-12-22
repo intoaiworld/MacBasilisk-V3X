@@ -2,11 +2,11 @@
 
 # MacBasilisk V3X
 
-[Website](https://liuru96.github.io/MacBasilisk-V3X/) · [Download DMG](https://github.com/liuru96/MacBasilisk-V3X/releases/download/v1.0.0-beta.1/MacBasilisk-V3X-1.0.0-beta.1.dmg) · [v1.0.0-beta.1](https://github.com/liuru96/MacBasilisk-V3X/releases/tag/v1.0.0-beta.1)
+[Website](https://intoaiworld.github.io/MacBasilisk-V3X/) · [Download DMG](https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0-beta.1/MacBasilisk-V3X-1.0.0-beta.1.dmg) · [v1.0.0-beta.1](https://github.com/intoaiworld/MacBasilisk-V3X/releases/tag/v1.0.0-beta.1)
 
-[简体中文](README.md) · [Privacy](PRIVACY.md) · [Report an issue](https://github.com/liuru96/MacBasilisk-V3X/issues)
+[简体中文](README.md) · [Privacy](PRIVACY.md) · [Report an issue](https://github.com/intoaiworld/MacBasilisk-V3X/issues)
 
-A native macOS menu bar utility for the **Razer Basilisk V3 X HyperSpeed**. This independent fork of [MacRazer](https://github.com/SorcRR/MacRazer) is maintained by liuru96. It is unaffiliated with Razer. The interface is primarily Simplified Chinese. No Synapse installation is required.
+A native macOS menu bar utility for the **Razer Basilisk V3 X HyperSpeed**. This independent fork of [MacRazer](https://github.com/SorcRR/MacRazer) is maintained by intoaiworld. It is unaffiliated with Razer. The interface is primarily Simplified Chinese. No Synapse installation is required.
 
 <p align="center"><img src=".github/screenshots/basilisk.png" width="345" alt="Battery and sensitivity controls"></p>
 
@@ -21,7 +21,7 @@ Screens use simulated data and programmatically drawn diagrams. The beta is ad h
 Use Xcode 26 or newer with the macOS 26 SDK. Deployment target is macOS 13. Older systems use fallback controls. Compatibility across all OS and firmware versions has not been verified.
 
 ```sh
-git clone https://github.com/liuru96/MacBasilisk-V3X.git
+git clone https://github.com/intoaiworld/MacBasilisk-V3X.git
 cd MacBasilisk-V3X
 swift test
 ./Scripts/build-app.sh

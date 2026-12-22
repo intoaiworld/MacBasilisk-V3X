@@ -36,6 +36,6 @@ MacRazer now starts at login and installs its own updates, with Settings and Abo
 ### Install
 This build is unsigned, so first launch shows the standard Gatekeeper warning.
 
-**Full changelog:** https://github.com/liuru96/MacBasilisk-V3X/blob/master/CHANGELOG.md
+**Full changelog:** https://github.com/intoaiworld/MacBasilisk-V3X/blob/master/CHANGELOG.md
 """
 }
