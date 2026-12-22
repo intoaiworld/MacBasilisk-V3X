@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import AppKit
@@ -34,7 +35,7 @@ final class RemapWindowController: NSObject, AppWindowPresenter, NSWindowDelegat
             let hosting = WindowHostingController(rootView: RemapView(remapper: remapper, controller: controller))
             hosting.sizingOptions = [.preferredContentSize]
             let w = NSWindow(contentViewController: hosting)
-            w.title = "Configure Buttons"
+            w.title = "配置按键"
             w.styleMask = [.titled, .closable, .miniaturizable]
             w.isReleasedWhenClosed = false
             // Themed like the popover per Settings › Appearance, kept up to date when it changes.

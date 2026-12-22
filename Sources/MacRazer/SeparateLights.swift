@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import Foundation
@@ -11,10 +12,10 @@ enum LightPlace: Equatable {
 
     var title: String {
         switch self {
-        case .logo: return "Logo"
-        case .scrollWheel: return "Scroll wheel"
-        case .underneath: return "Underneath"
-        case .sidePanel: return "Side panel"
+        case .logo: return "标志"
+        case .scrollWheel: return "滚轮"
+        case .underneath: return "底部"
+        case .sidePanel: return "侧面"
         }
     }
 

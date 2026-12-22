@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import SwiftUI
@@ -12,10 +13,10 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .general: return "General"
-        case .privacy: return "Privacy"
-        case .appearance: return "Appearance"
-        case .updates: return "Updates"
+        case .general: return "通用"
+        case .privacy: return "隐私"
+        case .appearance: return "外观"
+        case .updates: return "更新"
         }
     }
 
@@ -117,8 +118,8 @@ struct SettingsView: View {
     /// app has no File menu to supply it.
     private var closeShortcuts: some View {
         ZStack {
-            Button("Close", action: onDone).keyboardShortcut(.cancelAction)
-            Button("Close", action: onDone).keyboardShortcut("w")
+            Button("关闭", action: onDone).keyboardShortcut(.cancelAction)
+            Button("关闭", action: onDone).keyboardShortcut("w")
         }
         .opacity(0)
         .frame(width: 0, height: 0)
@@ -132,7 +133,7 @@ struct SettingsView: View {
             ForEach(panes) { sidebarItem($0) }
             Spacer(minLength: 12)
             tipButton
-            Text("Free, and built in spare time.")
+            Text("免费使用，利用业余时间开发。")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 4)
@@ -170,7 +171,7 @@ struct SettingsView: View {
                         .foregroundStyle(Color.black.opacity(0.85))
                         .frame(minWidth: 18, minHeight: 18)
                         .background(Color.razerGreen, in: Capsule())
-                        .accessibilityLabel("Update available")
+                        .accessibilityLabel("有可用更新")
                 }
             }
             .padding(.horizontal, 8)
@@ -189,7 +190,7 @@ struct SettingsView: View {
         Link(destination: ProjectLinks.tip) {
             HStack(spacing: 7) {
                 Image(systemName: "heart.fill").foregroundStyle(Color(nsColor: .systemPink))
-                Text("Leave a Tip").foregroundStyle(.primary)
+                Text("赞赏原作者 SorcRR").foregroundStyle(.primary)
             }
             .font(.system(size: 12.5, weight: .medium))
             .frame(maxWidth: .infinity)
@@ -200,7 +201,7 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .onHover { tipHovered = $0 }
-        .help("MacRazer is free and built in spare time")
+        .help("MacBasilisk V3X 是一款利用业余时间开发的免费应用")
     }
 
     /// What's installed and where updating stands, always the same three lines high — version,
@@ -210,8 +211,8 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 6) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(updateChecker.phase == .needsRestart
-                     ? "MacRazer \(updateChecker.latestVersion ?? updateChecker.currentVersion) installed"
-                     : "MacRazer \(updateChecker.currentVersion)")
+                     ? "已安装 MacBasilisk V3X \(updateChecker.latestVersion ?? updateChecker.currentVersion)"
+                     : "MacBasilisk V3X \(updateChecker.currentVersion)")
                     .font(.system(size: 11.5, weight: .medium))
                 footerStatus
                     .font(.system(size: 11.5))
@@ -227,31 +228,31 @@ struct SettingsView: View {
         .overlay(alignment: .top) { Divider() }
     }
 
-    /// The phase first: a background check can run during any of them, and "Checking…" must
+    /// The phase first: a background check can run during any of them, and "正在检查…" must
     /// not cover "Quit and reopen", the one instruction left to give.
     @ViewBuilder private var footerStatus: some View {
         switch updateChecker.phase {
         case .downloading(let real):
             PacedDownloadFraction(real: real, startedAt: updateChecker.downloadStartedAt) { f in
-                Text("Downloading \(updateChecker.latestVersion ?? "update")… \(Int(f * 100))%")
+                Text("正在下载 \(updateChecker.latestVersion ?? "update")… \(Int(f * 100))%")
                     .foregroundStyle(.secondary)
             }
-        case .installing: Text("Installing…").foregroundStyle(.secondary)
-        case .restarting: Text("Restarting…").foregroundStyle(.secondary)
-        case .needsRestart: Text("Quit and reopen to use it.").foregroundStyle(.secondary)
+        case .installing: Text("正在安装…").foregroundStyle(.secondary)
+        case .restarting: Text("正在重启…").foregroundStyle(.secondary)
+        case .needsRestart: Text("退出并重新打开后生效。").foregroundStyle(.secondary)
         case .idle:
             if updateChecker.isChecking {
-                Text("Checking…").foregroundStyle(.secondary)
+                Text("正在检查…").foregroundStyle(.secondary)
             } else if updateChecker.downloadError != nil {
-                Text("The update didn't install.").foregroundStyle(Color.batteryLow)
+                Text("更新安装失败。").foregroundStyle(Color.batteryLow)
             } else if let latest = updateChecker.latestVersion {
                 HStack(spacing: 5) {
                     Circle().fill(Color.razerGreenBright).frame(width: 6, height: 6)
-                    Text("\(latest) is available")
+                    Text("有新版本 \(latest)")
                 }
                 .foregroundStyle(Color.razerGreenText)
             } else {
-                Text("Up to date").foregroundStyle(.secondary)
+                Text("已是最新版本").foregroundStyle(.secondary)
             }
         }
     }
@@ -267,7 +268,7 @@ struct SettingsView: View {
         case .needsRestart:
             // Not "Restart": the app already tried to start the new copy and couldn't, which
             // is how it got here. Quitting is the one step left that the user has to take.
-            Button("Quit MacRazer") { NSApplication.shared.terminate(nil) }
+            Button("退出 MacBasilisk V3X") { NSApplication.shared.terminate(nil) }
                 .controlSize(.small)
         case .idle:
             // Up to date leaves the slot empty: checking by hand is on the Updates page. A
@@ -280,10 +281,10 @@ struct SettingsView: View {
         }
     }
 
-    /// "Download" where the app can't replace itself: the same call then fetches the DMG and
+    /// "下载" where the app can't replace itself: the same call then fetches the DMG and
     /// opens it, so the button never promises an install it can't do.
     private var installButton: some View {
-        Button(updateChecker.canInstallInPlace ? "Install Now" : "Download") {
+        Button(updateChecker.canInstallInPlace ? "立即安装" : "下载") {
             Task { await updateChecker.downloadAndInstall() }
         }
         .controlSize(.small)
@@ -297,7 +298,7 @@ struct SettingsView: View {
             if updateChecker.isChecking {
                 ProgressView().controlSize(.small)
             } else {
-                Text("Check Now")
+                Text("检查更新")
             }
         }
         .controlSize(.small)
@@ -333,19 +334,19 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var generalPage: some View {
-        settingsGroup("Startup") {
+        settingsGroup("启动") {
             launchAtLoginRow
         }
-        settingsGroup("Scrolling") {
+        settingsGroup("滚动") {
             reverseScrollingRow
         }
         // Hidden for a connected mouse with no lights MacRazer can dim.
         if !controller.connected || (controller.deviceHasLighting && controller.lightHasBrightness) {
-            settingsGroup("Lighting") {
+            settingsGroup("灯光") {
                 lightsOffWithDisplayRow
             }
         }
-        settingsGroup("Menu bar and sounds") {
+        settingsGroup("菜单栏与声音") {
             // Hidden rather than disabled for a mouse with no battery: there is no
             // percentage to show, so the switch would be a promise about nothing.
             if controller.deviceHasBattery {
@@ -354,7 +355,7 @@ struct SettingsView: View {
             }
             connectionSoundsRow
         }
-        settingsGroup("Helping out") {
+        settingsGroup("参与改进") {
             // Hidden while there's nowhere to send a report; see `CrashReporting`.
             if CrashReporting.isAvailable {
                 crashReportsRow
@@ -374,7 +375,7 @@ struct SettingsView: View {
         // Once joined: the leaderboard's name, and leaving it. Through January too, and with
         // the decorations switched off remotely: leaving must always be possible.
         if leaderboard.canLeave {
-            settingsGroup("Santa leaderboard") {
+            settingsGroup("圣诞排行榜") {
                 HolidayPrivacyRow()
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
@@ -394,7 +395,7 @@ struct SettingsView: View {
         // first showed, a week's link back to its form.
         let feedbackLink = wrapUp.showsFeedbackLink(days: HolidayWrapUp.settingsLinkDays)
         if holiday.showsSettingsRow || feedbackLink {
-            settingsGroup("Holidays") {
+            settingsGroup("节日") {
                 VStack(alignment: .leading, spacing: 10) {
                     if holiday.showsSettingsRow { HolidaySettingsRow() }
                     if feedbackLink { HolidayFeedbackLink(days: HolidayWrapUp.settingsLinkDays) }
@@ -419,24 +420,24 @@ struct SettingsView: View {
     private var reverseScrollingRow: some View {
         settingRow(
             symbol: "arrow.up.arrow.down", tint: .teal,
-            title: "Reverse scrolling on Razer mice",
-            detail: "Reverse wheel and tilt scrolling on Razer mice. Trackpads and other mice keep their direction. MacRazer must be running.",
+            title: "反转雷蛇鼠标的滚动方向",
+            detail: "反转滚轮和横向滚动方向，不影响触控板和其他鼠标。需要保持应用运行。",
             isOn: Binding(get: { scrolling.enabled }, set: { scrolling.setEnabled($0) }),
             enabled: scrolling.sourceIdentificationAvailable
         ) {
             if !scrolling.sourceIdentificationAvailable {
-                sectionNote("Scroll reversal is unavailable on this version of macOS.", color: .batteryMid)
+                sectionNote("当前 macOS 版本不支持反转滚动。", color: .batteryMid)
             } else if scrolling.enabled && !scrolling.accessibilityGranted {
-                sectionNote("Allow Accessibility to reverse scrolling.", color: .batteryMid)
+                sectionNote("请允许辅助功能以反转滚动。", color: .batteryMid)
                 HStack {
-                    Button("Open Settings") { SystemSettingsPanes.openAccessibility() }
-                    RerunButton("Re-check", compact: true) { scrolling.refreshAccessibility(prompt: true) }
+                    Button("打开设置") { SystemSettingsPanes.openAccessibility() }
+                    RerunButton("重新检查", compact: true) { scrolling.refreshAccessibility(prompt: true) }
                 }
                 .font(.system(size: 11))
                 .buttonStyle(.bordered)
             } else if scrolling.enabled && controller.connected && !scrolling.eventTapAvailable {
-                sectionNote("Scroll reversal could not start. Re-check Accessibility and try again.", color: .batteryMid)
-                RerunButton("Re-check", compact: true) { scrolling.refreshAccessibility() }
+                sectionNote("无法启用反转滚动，请检查辅助功能权限后重试。", color: .batteryMid)
+                RerunButton("重新检查", compact: true) { scrolling.refreshAccessibility() }
                     .font(.system(size: 11))
             }
         }
@@ -445,20 +446,20 @@ struct SettingsView: View {
     private var launchAtLoginRow: some View {
         settingRow(
             symbol: "power", tint: Color(nsColor: .systemGray),
-            title: "Start MacRazer at login",
-            detail: "The menu bar item is there after a restart, without opening the app yourself.",
+            title: "登录时启动 MacBasilisk V3X",
+            detail: "重启电脑后自动在菜单栏显示，无需手动打开。",
             isOn: Binding(get: { launchAtLogin.isEnabled }, set: { launchAtLogin.setEnabled($0) }),
             enabled: launchAtLogin.isSupported
         ) {
             // Shown rather than hidden when unavailable: running straight from the disk image
             // is a real thing people do, and "why is this switch dead" deserves an answer.
             if !launchAtLogin.isSupported {
-                sectionNote("Move MacRazer to your Applications folder to use this. A login item "
-                     + "pointing into a disk image stops working the moment it's ejected.")
+                sectionNote("请先将 MacBasilisk V3X 移到“应用程序”文件夹。"
+                     + "推出磁盘映像后，其中的登录项将失效。")
             } else if let error = launchAtLogin.lastError {
                 sectionNote(error, color: .batteryLow)
             } else if launchAtLogin.needsApproval {
-                Button("Approve MacRazer in Login Items…") { launchAtLogin.openLoginItemsSettings() }
+                Button("在登录项中允许 MacBasilisk V3X…") { launchAtLogin.openLoginItemsSettings() }
                     .buttonStyle(.plain).font(.system(size: 11))
                     .foregroundStyle(Color.razerGreenText)
             }
@@ -468,14 +469,14 @@ struct SettingsView: View {
     private var lightsOffWithDisplayRow: some View {
         settingRow(
             symbol: "moon.fill", tint: Color(nsColor: .systemIndigo),
-            title: "Turn off mouse lights with the display",
-            detail: "When the display sleeps, the mouse's lights go off. They come back at the same brightness when it wakes.",
+            title: "显示器休眠时关闭鼠标灯光",
+            detail: "显示器休眠时熄灭鼠标灯光，唤醒后恢复原亮度。",
             isOn: Binding(get: { controller.lightsOffWithDisplay },
                           set: { controller.lightsOffWithDisplay = $0 })
         ) {
             if controller.lightsOffWithDisplay && controller.lightsOffWakesDisplay {
-                sectionNote("Paused: on this Mac, turning the lights off woke the display. "
-                            + "It is tried again the next time MacRazer starts.", color: .batteryMid)
+                sectionNote("关闭灯光会唤醒这台 Mac 的显示器，已暂停此功能。"
+                            + "下次启动时将重试。", color: .batteryMid)
             }
         }
     }
@@ -483,8 +484,8 @@ struct SettingsView: View {
     private var connectionSoundsRow: some View {
         settingRow(
             symbol: "speaker.wave.2.fill", tint: Color(nsColor: .systemPink),
-            title: "Connection sounds",
-            detail: "Play a sound when the mouse connects or disconnects.",
+            title: "连接提示音",
+            detail: "连接或断开鼠标时播放声音。",
             isOn: Binding(get: { controller.connectionSoundsEnabled },
                           set: { controller.connectionSoundsEnabled = $0 })
         )
@@ -493,8 +494,8 @@ struct SettingsView: View {
     private var batteryPercentRow: some View {
         settingRow(
             symbol: CompatSymbol.battery75, tint: Color(nsColor: .systemGreen),
-            title: "Show battery % in menu bar",
-            detail: "Off leaves just the mouse icon, which takes less room in a crowded menu bar.",
+            title: "菜单栏显示电量百分比",
+            detail: "关闭后仅显示鼠标图标，节省菜单栏空间。",
             isOn: Binding(get: { controller.showPercentInMenuBar },
                           set: { controller.showPercentInMenuBar = $0 })
         )
@@ -506,8 +507,8 @@ struct SettingsView: View {
         HStack(alignment: .center, spacing: 12) {
             iconChip("circle.lefthalf.filled", tint: Color(nsColor: .systemPurple))
             VStack(alignment: .leading, spacing: 2) {
-                Text("Theme").font(.system(size: 13, weight: .medium))
-                sectionNote("System follows macOS. Razer Green is always dark.")
+                Text("主题").font(.system(size: 13, weight: .medium))
+                sectionNote("“跟随系统”与 macOS 一致。“雷蛇绿”始终使用深色。")
             }
             Spacer(minLength: 8)
             themeSegments
@@ -538,15 +539,15 @@ struct SettingsView: View {
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.14)))
         .fixedSize()
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Theme")
+        .accessibilityLabel("主题")
     }
 
     private var glassRow: some View {
         settingRow(
             symbol: CompatSymbol.dropHalfFull, tint: Color(nsColor: .systemTeal),
-            title: "Glass effect",
-            detail: "The popover and windows let the desktop show through. Off gives a solid "
-                + "background, which is easier to read over busy windows.",
+            title: "玻璃效果",
+            detail: "开启后可透过面板和窗口看到桌面。"
+                + "关闭后使用纯色背景，文字更易阅读。",
             isOn: $appearance.glass
         )
     }
@@ -554,9 +555,9 @@ struct SettingsView: View {
     private var twoColumnsRow: some View {
         settingRow(
             symbol: "rectangle.split.2x1", tint: Color(nsColor: .systemIndigo),
-            title: "Two-column popover",
-            detail: "A wider, shorter popover: battery and DPI on the left, settings on the right. "
-                + "On by default on a smaller screen. Always on while a Razer keyboard, mousepad or dock is connected too.",
+            title: "双栏面板",
+            detail: "左侧显示电量和 DPI，右侧显示设置。"
+                + "小屏幕默认开启。连接雷蛇键盘、鼠标垫或底座时始终开启。",
             isOn: $appearance.twoColumns
         )
     }
@@ -564,9 +565,9 @@ struct SettingsView: View {
     private var crashReportsRow: some View {
         settingRow(
             symbol: "exclamationmark.triangle.fill", tint: Color(nsColor: .systemOrange),
-            title: "Offer to send crash reports",
-            detail: "If MacRazer quits unexpectedly, ask next time whether to send a report. "
-                + "You see exactly what's in it first.",
+            title: "询问是否发送崩溃报告",
+            detail: "意外退出后，下次启动时询问是否发送报告。"
+                + "发送前可查看完整内容。",
             isOn: $offerCrashReports
         )
     }
@@ -574,10 +575,10 @@ struct SettingsView: View {
     private var supportPromptRow: some View {
         settingRow(
             symbol: "computermouse.fill", tint: Color(nsColor: .systemBlue),
-            title: "Ask me to help test my mouse",
-            detail: "When a Razer mouse connects that MacRazer doesn't fully support, or that still "
-                + "needs a test on another connection, ask whether to run a short test that helps. "
-                + "Right-click the menu bar icon to run it any time.",
+            title: "邀请我参与鼠标测试",
+            detail: "连接尚未完全支持的雷蛇鼠标，"
+                + "或需要测试其他连接方式时，询问是否参与简短测试。"
+                + "也可随时右键点击菜单栏图标开始测试。",
             isOn: $supportPrompt.isEnabled
         )
     }
@@ -585,12 +586,12 @@ struct SettingsView: View {
     private var usageStatsRow: some View {
         settingRow(
             symbol: "chart.bar.fill", tint: Color(nsColor: .systemPurple),
-            title: "Share anonymous usage stats",
-            detail: "Your Razer mouse models, app version and macOS version, sent when you install, update or "
-                + "connect a new mouse. It helps me decide which mice to support next.",
+            title: "共享匿名使用统计",
+            detail: "安装、更新或连接新鼠标时，发送鼠标型号、应用版本和 macOS 版本，"
+                + "帮助开发者决定优先支持哪些鼠标。",
             isOn: Binding(get: { usageStats.consent == .granted }, set: { usageStats.setConsent($0) })
         ) {
-            ClickableDisclosure("What's sent") {
+            ClickableDisclosure("发送内容") {
                 UsageStatsJSON(ping: usageStats.preview)
                     .padding(.top, 4)
             }
@@ -603,11 +604,11 @@ struct SettingsView: View {
 
     private var usageStatsStatus: String? {
         guard usageStats.consent == .granted else { return nil }
-        guard let sent = usageStats.lastSentAt else { return "Nothing sent yet. It goes with the next launch or mouse." }
+        guard let sent = usageStats.lastSentAt else { return "尚未发送。下次启动或连接鼠标时发送。" }
         // The formatter says "in 0 seconds" for a moment ago.
         let when = Date().timeIntervalSince(sent) < 60
-            ? "just now" : Self.relativeDate.localizedString(for: sent, relativeTo: Date())
-        return "Last sent \(when)" + (usageStats.lastSentVersion.map { ", for version \($0)." } ?? ".")
+            ? "刚刚" : Self.relativeDate.localizedString(for: sent, relativeTo: Date())
+        return "上次发送：\(when)" + (usageStats.lastSentVersion.map { "，版本 \($0)。" } ?? ".")
     }
 
     /// Always offered, even with nothing sent from this install: a reinstall keeps the same ID,
@@ -616,42 +617,42 @@ struct SettingsView: View {
         HStack(spacing: 12) {
             iconChip("trash.fill", tint: Color(nsColor: .systemRed))
             VStack(alignment: .leading, spacing: 2) {
-                Text("Delete what's stored").font(.system(size: 13, weight: .medium))
+                Text("删除已存数据").font(.system(size: 13, weight: .medium))
                 sectionNote(deletionNote)
             }
             Spacer(minLength: 12)
-            Button("Delete My Data…") { confirmingDelete = true }
+            Button("删除我的数据…") { confirmingDelete = true }
                 .controlSize(.small)
                 .disabled(usageStats.deletion == .deleting)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .confirmationDialog("Delete this Mac's usage stats?", isPresented: $confirmingDelete,
+        .confirmationDialog("删除这台 Mac 的使用统计？", isPresented: $confirmingDelete,
                             titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { Task { await usageStats.deleteMyData() } }
-            Button("Cancel", role: .cancel) {}
+            Button("删除", role: .destructive) { Task { await usageStats.deleteMyData() } }
+            Button("取消", role: .cancel) {}
         } message: {
-            Text("This Mac's ID is removed from the server and sharing turns off. "
-                + "The anonymous counts stay, with nothing that links them to you.")
+            Text("将从服务器删除本机标识并关闭共享。"
+                + "匿名计数会保留，无法关联到你。")
         }
     }
 
     private var deletionNote: String {
         switch usageStats.deletion {
-        case .deleting: return "Deleting…"
-        case .deleted: return "Done. This Mac's ID is gone from the server."
-        case .willRetry: return "Couldn't reach the server. MacRazer will keep trying, at each launch and when a mouse connects."
-        case .idle: return "Removes this Mac's ID from the server and turns sharing off. "
-            + "The anonymous counts stay, with nothing that links them to you."
+        case .deleting: return "正在删除…"
+        case .deleted: return "已从服务器删除本机标识。"
+        case .willRetry: return "无法连接服务器。每次启动和连接鼠标时将重试。"
+        case .idle: return "从服务器删除本机标识并关闭共享。"
+            + "匿名计数会保留，无法关联到你。"
         }
     }
 
     private var autoInstallRow: some View {
         settingRow(
             symbol: "arrow.down.circle.fill", tint: Color(nsColor: .systemGreen),
-            title: "Install updates automatically",
-            detail: "Download, replace and relaunch on its own when a new version appears. "
-                + "Never while the popover is open.",
+            title: "自动安装更新",
+            detail: "有新版本时自动下载、替换并重启。"
+                + "面板打开时不会安装。",
             isOn: Binding(
                 get: { updateChecker.autoInstallEnabled },
                 set: { updateChecker.autoInstallEnabled = $0; onAutoInstallChanged?() }
@@ -659,10 +660,9 @@ struct SettingsView: View {
             enabled: updateChecker.canInstallInPlace
         ) {
             if !updateChecker.canInstallInPlace {
-                sectionNote("Not available here, because MacRazer can't replace itself from this location. "
-                     + "Move it to your Applications folder.")
+                sectionNote("定制版仅检查自己的 GitHub 发布页，不自动安装。")
             } else if !updateChecker.autoInstallEnabled {
-                sectionNote("Off: you'll get a dot on the menu bar icon and a card in the popover instead.")
+                sectionNote("关闭后，菜单栏图标会显示圆点，面板内也会提示更新。")
             }
         }
     }
@@ -673,11 +673,11 @@ struct SettingsView: View {
         HStack(spacing: 12) {
             iconChip("arrow.clockwise", tint: Color(nsColor: .systemGray))
             VStack(alignment: .leading, spacing: 2) {
-                Text("Version \(updateChecker.currentVersion)")
+                Text("版本 \(updateChecker.currentVersion)")
                     .font(.system(size: 13, weight: .medium))
                 if case .downloading(let real) = updateChecker.phase, !updateChecker.isChecking {
                     PacedDownloadFraction(real: real, startedAt: updateChecker.downloadStartedAt) { f in
-                        sectionNote("Downloading the update… \(Int(f * 100))%")
+                        sectionNote("正在下载更新… \(Int(f * 100))%")
                     }
                 } else {
                     sectionNote(checkStatusText)
@@ -701,25 +701,25 @@ struct SettingsView: View {
     private static let relativeDate = RelativeDateTimeFormatter()
 
     private var checkStatusText: String {
-        if updateChecker.isChecking { return "Checking…" }
+        if updateChecker.isChecking { return "正在检查…" }
         switch updateChecker.phase {
         // Drawn paced, by the caller; this is only the fallback.
-        case .downloading(let f): return "Downloading the update… \(Int(f * 100))%"
-        case .installing: return "Installing the update…"
-        case .restarting: return "Restarting into the new version…"
-        case .needsRestart: return "Update installed. Quit and reopen MacRazer to use it."
+        case .downloading(let f): return "正在下载更新… \(Int(f * 100))%"
+        case .installing: return "正在安装更新…"
+        case .restarting: return "正在重启以使用新版本…"
+        case .needsRestart: return "更新已安装，请退出并重新打开 MacBasilisk V3X。"
         case .idle: break
         }
         if let latest = updateChecker.latestVersion {
             // Don't tell someone to go and do a thing the app is about to do for them.
             return updateChecker.autoInstallEnabled
-                ? "Version \(latest) is available and will install itself shortly."
-                : "Version \(latest) is available."
+                ? "新版本 \(latest) 即将自动安装。"
+                : "有新版本 \(latest)。"
         }
         guard let last = updateChecker.lastCheckedAt else {
-            return "Not checked yet. MacRazer checks every few hours."
+            return "尚未检查。每隔几小时自动检查一次。"
         }
-        return "Up to date. Last checked \(Self.relativeDate.localizedString(for: last, relativeTo: Date()))."
+        return "已是最新版本。上次检查：\(Self.relativeDate.localizedString(for: last, relativeTo: Date()))。"
     }
 
     // MARK: Building blocks

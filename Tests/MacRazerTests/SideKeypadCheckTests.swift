@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import XCTest
@@ -209,7 +210,7 @@ final class SideKeypadCheckTests: XCTestCase {
         data.entries = [.init(id: 0x40, original: [2, 2, 0, 0x1E, 0, 0, 0], standIn: 0x6B, written: true, readBack: true)]
         data.heard = ["07:6b"]
         data.tapSaw = ["07:6b"]
-        XCTAssertEqual(DeviceTestView.sideKeypadWriteSummary(data), "Works")
+        XCTAssertEqual(DeviceTestView.sideKeypadWriteSummary(data), "正常")
         for text in [DeviceTestModel.sideKeypadNotPutBack, DeviceTestView.sideKeypadSeizeSummary(data)] {
             XCTAssertFalse(text.contains("\u{2014}"), "no em dash")
         }

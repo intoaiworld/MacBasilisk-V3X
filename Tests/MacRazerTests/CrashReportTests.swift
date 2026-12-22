@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import ExceptionNote
@@ -293,7 +294,7 @@ final class CrashLogScannerTests: XCTestCase {
 
     func testTheFirstLookOnlyRecordsWhereItStarted() {
         let now = Date()
-        write("MacRazer-2026-01-01-000000.ips", at: now.addingTimeInterval(-86400))
+        write("MacBasilisk V3X-2026-01-01-000000.ips", at: now.addingTimeInterval(-86400))
         XCTAssertNil(scanner.takeNewCrash(now: now), "a crash from before the feature isn't offered")
         XCTAssertEqual(defaults.object(forKey: CrashLogScanner.handledThroughKey) as? Date, now)
     }
@@ -301,11 +302,11 @@ final class CrashLogScannerTests: XCTestCase {
     func testOffersTheNewestCrashOnceAndCountsThemAll() throws {
         let start = Date().addingTimeInterval(-1000)
         defaults.set(start, forKey: CrashLogScanner.handledThroughKey)
-        write("MacRazer-old.ips", at: start.addingTimeInterval(-10))
-        write("MacRazer-a.ips", at: start.addingTimeInterval(10))
+        write("MacBasilisk V3X-old.ips", at: start.addingTimeInterval(-10))
+        write("MacBasilisk V3X-a.ips", at: start.addingTimeInterval(10))
         var newer = CrashFixture.ips()
         newer = Data(String(decoding: newer, as: UTF8.self).replacingOccurrences(of: "0.6.0", with: "0.6.1").utf8)
-        write("MacRazer-b.ips", newer, at: start.addingTimeInterval(20))
+        write("MacBasilisk V3X-b.ips", newer, at: start.addingTimeInterval(20))
         write("OtherApp-c.ips", at: start.addingTimeInterval(30))
 
         let found = try XCTUnwrap(scanner.takeNewCrash())
@@ -319,7 +320,7 @@ final class CrashLogScannerTests: XCTestCase {
         defaults.set(start, forKey: CrashLogScanner.handledThroughKey)
         let retired = dir.appendingPathComponent("Retired")
         try FileManager.default.createDirectory(at: retired, withIntermediateDirectories: true)
-        let url = retired.appendingPathComponent("MacRazer-r.ips")
+        let url = retired.appendingPathComponent("MacBasilisk V3X-r.ips")
         try CrashFixture.ips().write(to: url)
         XCTAssertNotNil(scanner.takeNewCrash())
     }
@@ -327,10 +328,10 @@ final class CrashLogScannerTests: XCTestCase {
     func testAFileThatWontParseIsPassedOverButStillMarkedHandled() {
         let start = Date().addingTimeInterval(-1000)
         defaults.set(start, forKey: CrashLogScanner.handledThroughKey)
-        write("MacRazer-a.ips", at: start.addingTimeInterval(10))
-        write("MacRazer-hang.ips", CrashFixture.ips(bugType: "288"), at: start.addingTimeInterval(20))
+        write("MacBasilisk V3X-a.ips", at: start.addingTimeInterval(10))
+        write("MacBasilisk V3X-hang.ips", CrashFixture.ips(bugType: "288"), at: start.addingTimeInterval(20))
         XCTAssertEqual(scanner.takeNewCrash()?.count, 1, "the crash behind the hang is offered, and the hang isn't counted")
-        write("MacRazer-hang2.ips", CrashFixture.ips(bugType: "288"), at: Date().addingTimeInterval(-5))
+        write("MacBasilisk V3X-hang2.ips", CrashFixture.ips(bugType: "288"), at: Date().addingTimeInterval(-5))
         XCTAssertNil(scanner.takeNewCrash())
         XCTAssertNil(scanner.takeNewCrash(), "and not looked at again")
     }
@@ -338,18 +339,18 @@ final class CrashLogScannerTests: XCTestCase {
     func testCountsOnlyCrashesItWouldOffer() throws {
         let start = Date().addingTimeInterval(-1000)
         defaults.set(start, forKey: CrashLogScanner.handledThroughKey)
-        for i in 0..<3 { write("MacRazer-dev\(i).ips", CrashFixture.ips(bundleID: nil), at: start.addingTimeInterval(Double(10 + i))) }
-        write("MacRazer-app.ips", at: start.addingTimeInterval(5))
+        for i in 0..<3 { write("MacBasilisk V3X-dev\(i).ips", CrashFixture.ips(bundleID: nil), at: start.addingTimeInterval(Double(10 + i))) }
+        write("MacBasilisk V3X-app.ips", at: start.addingTimeInterval(5))
         XCTAssertEqual(try XCTUnwrap(scanner.takeNewCrash()).count, 1, "the swift run crashes aren't this app quitting")
     }
 
     func testCrashesWhileNotAskingAreNeverOfferedLater() {
         let start = Date().addingTimeInterval(-1000)
         defaults.set(start, forKey: CrashLogScanner.handledThroughKey)
-        write("MacRazer-while-off.ips", at: start.addingTimeInterval(10))
+        write("MacBasilisk V3X-while-off.ips", at: start.addingTimeInterval(10))
         scanner.skipAll()
         XCTAssertNil(scanner.takeNewCrash(), "turning it back on starts from then, not from before")
-        write("MacRazer-after.ips", at: Date().addingTimeInterval(5))
+        write("MacBasilisk V3X-after.ips", at: Date().addingTimeInterval(5))
         XCTAssertEqual(scanner.takeNewCrash()?.count, 1)
     }
 
@@ -400,13 +401,13 @@ final class CrashReportModelTests: XCTestCase {
         guard case .failed(let message) = m.state else { return XCTFail("\(m.state)") }
         XCTAssertTrue(m.canSend)
         XCTAssertTrue(message.contains("internet connection"))
-        XCTAssertTrue(message.hasSuffix("email it to us at contact@macrazer.com."))
+        XCTAssertTrue(message.hasSuffix("review it for private information before posting to https://github.com/liuru96/MacBasilisk-V3X/issues."))
     }
 
     func testRefusedDoesNotPointToAGitHubButtonThisWindowLacks() {
         let message = CrashReportModel.sendFailure(.refused)
         XCTAssertFalse(message.contains("GitHub"))
-        XCTAssertTrue(message.hasSuffix("You can still email it to us at contact@macrazer.com."))
+        XCTAssertTrue(message.hasSuffix("You can still review it for private information before posting to https://github.com/liuru96/MacBasilisk-V3X/issues."))
         XCTAssertTrue(DeviceTestView.sendFailure(.refused).contains("Open a GitHub issue"))
     }
 
@@ -424,7 +425,7 @@ final class CrashReportModelTests: XCTestCase {
         m.replyEmail = "person@example.com"
         let components = try XCTUnwrap(URLComponents(url: m.mailInstead, resolvingAgainstBaseURL: false))
         XCTAssertEqual(components.scheme, "mailto")
-        XCTAssertEqual(components.path, "contact@macrazer.com")
+        XCTAssertEqual(components.path, "")
         let body = try XCTUnwrap(components.queryItems?.first { $0.name == "body" }?.value)
         XCTAssertTrue(body.hasPrefix("Opened the popover\n\n{"))
         XCTAssertLessThanOrEqual(m.mailInstead.absoluteString.count, ProjectLinks.maxMailLink)

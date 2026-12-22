@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import AppKit
@@ -73,7 +74,7 @@ func reportRunning(_ text: String) -> some View {
 }
 
 /// A failed send's message, with the contact address in it as a link that starts `mail`.
-/// The text is selectable, and Copy email address is there too: on a Mac with no mail app set
+/// The text is selectable, and 复制反馈网址 is there too: on a Mac with no mail app set
 /// up, the link opens nothing.
 func reportSendFailure(_ text: String, mail: URL) -> some View {
     ReportSendFailure(text: text, mail: mail)
@@ -90,7 +91,7 @@ private struct ReportSendFailure: View {
                 .tint(Color.batteryMid)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
-            Button(copied ? "Copied" : "Copy email address") {
+            Button(copied ? "Copied" : "复制反馈网址") {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(ProjectLinks.contactEmail, forType: .string)
                 copied = true
@@ -102,7 +103,7 @@ private struct ReportSendFailure: View {
     private var attributed: AttributedString {
         var attributed = AttributedString(text)
         if let range = attributed.range(of: ProjectLinks.contactEmail) {
-            attributed[range].link = mail
+            attributed[range].link = ProjectLinks.issues
             attributed[range].underlineStyle = .single
         }
         return attributed

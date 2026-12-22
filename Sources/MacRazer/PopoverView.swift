@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import SwiftUI
@@ -74,7 +75,7 @@ struct PopoverView: View {
     /// handler and ship a gear button that depresses and does nothing, with no compiler error.
     /// The preview passes an explicit `{}`.
     var onOpenSettings: () -> Void
-    /// Opens the device test, from the support card or the "Help test it" link on an untested
+    /// Opens the device test, from the support card or the "协助测试" link on an untested
     /// mouse or one with limited support.
     /// Not defaulted, for the same reason as `onOpenSettings`.
     var onOpenDeviceTest: () -> Void
@@ -85,7 +86,223 @@ struct PopoverView: View {
     /// Not defaulted, for the same reason as `onOpenSettings`.
     var onTestAccessory: (AccessoryController) -> Void
     /// For `render-ui stages`: open with the DPI card in Edit mode.
+    var onOpenMapping: (() -> Void)? = nil
     var previewEditingStages = false
+    @State private var manualDPI = ""
+    private func adjustBasilisk(_ n: Int) {
+        let limited = min(controller.deviceMaxDPI,max(100,n))
+        let next = min(controller.deviceMaxDPI,((limited + 25) / 50) * 50)
+        dpiValue = Double(next)
+        commitDPI(dpiValue)
+        manualDPI = ""
+    }
+    private var newHeader: some View {
+        HStack {
+            Text("MacBasilisk V3X").font(.system(size:16,weight:.semibold))
+            Spacer()
+            HStack(spacing:4) {
+                Button { appearance.theme = basiliskDark ? .light : .dark } label: {
+                    Image(systemName:basiliskDark ? "sun.max" : "moon").frame(width:30,height:30)
+                }.help("切换浅色或深色")
+                Button(action:onOpenSettings) { Image(systemName:"slider.horizontal.3").frame(width:30,height:30) }.help("设置")
+            }.buttonStyle(.plain).padding(2).modifier(GlassControl())
+        }.padding(.horizontal,7)
+    }
+    @State private var detailRow = ""
+    @State private var showPower = false
+    @State private var showLink = false
+    @State private var showDpiInfo = false
+    @State private var panelContentHeight: CGFloat = 636
+    @Environment(\.accessibilityReduceTransparency) private var reduceGlass
+    private var basiliskDark: Bool { appearance.theme != .light }
+    private var basiliskMint: Color { Color(red:0.67,green:1,blue:0.55) }
+    private var panelShade: Color { basiliskDark ? Color.black.opacity(0.115) : Color.white.opacity(0.35) }
+    private var panelEdge: Color { Color.primary.opacity(0.15) }
+    private var ink: Color { Color.primary.opacity(0.82) }
+
+    private var shell: some View {
+        let dark = [0x516e6a,0x355e58,0x164741,0x0c302e]
+        let pale = [0xf2faf5,0xd9eee6,0xc6e4db,0xd1e5df]
+        return LinearGradient(colors:(basiliskDark ? dark : pale).map { Color(nsColor:NSColor(hex:UInt32($0))) },
+                              startPoint:.topLeading,endPoint:.bottomTrailing)
+            .opacity(appearance.glass && !reduceGlass ? 0.86 : 1)
+    }
+
+    private var basiliskHero: some View {
+        HStack(spacing:15) {
+            Image(nsImage:BasiliskPhoto.photos[.front]!).resizable().frame(width:131,height:131)
+                .rotationEffect(.degrees(-16)).shadow(color:.black.opacity(0.38),radius:8,y:9).frame(width:105)
+            VStack(alignment:.leading,spacing:6) {
+                Text("Razer Basilisk V3X").font(.system(size:17,weight:.semibold))
+                Button { showLink.toggle() } label: {
+                    HStack(spacing:5) {
+                        Circle().fill(controller.connected ? basiliskMint : .secondary).frame(width:7,height:7)
+                        Text(ChineseDisplay.label(headerSubtitle)+" · "+(controller.deviceIsBluetooth ? "蓝牙" : "2.4 GHz"))
+                        Image(systemName:"chevron.down").font(.system(size:9))
+                    }.font(.system(size:12)).foregroundStyle(ink)
+                }.buttonStyle(.plain).popover(isPresented:$showLink) {
+                    Text("使用鼠标底部开关切换蓝牙和 2.4 GHz 模式。使用接收器时请先插入电脑。").frame(width:220).padding()
+                }
+                Button { showPower.toggle() } label: {
+                    HStack(spacing:10) {
+                        Text(controller.batteryPercent.map { "\($0)%" } ?? "—").font(.system(size:29,weight:.semibold)).monospacedDigit()
+                        batteryGauge
+                    }
+                }.buttonStyle(.plain).padding(.top,3).help("电源管理")
+                .popover(isPresented:$showPower) { powerManagementContent.frame(width:300).padding() }
+                Text("AA 电池 · "+batterySubtitle).font(.system(size:12)).foregroundStyle(ink).lineLimit(2)
+            }
+            Spacer(minLength:0)
+        }.frame(height:148)
+    }
+
+    private var panelDpi: some View {
+        let free = controller.supportsFreeDPI && controller.connected
+        let writable = controller.supportsDPIWrites && controller.connected && !controller.isUpdatingDpiStages
+        let value = Int(dpiValue)
+        let ceiling = max(150,controller.deviceMaxDPI)
+        return VStack(spacing:10) {
+            HStack(spacing:7) {
+                Label("鼠标灵敏度",systemImage:"scope").font(.system(size:14,weight:.medium))
+                Spacer()
+                Group {
+                    if free {
+                        TextField("",text:Binding(get:{ manualDPI.isEmpty ? String(value) : manualDPI },set:{ manualDPI = String($0.filter(\.isNumber).prefix(5)) }))
+                            .textFieldStyle(.plain).multilineTextAlignment(.trailing)
+                            .onSubmit { if let n = Int(manualDPI) { adjustBasilisk(n) } }
+                    } else {
+                        Text(String(value)).frame(maxWidth:.infinity,alignment:.trailing)
+                    }
+                }.font(.system(size:19,weight:.semibold)).monospacedDigit().frame(width:74,height:29)
+                    .padding(.horizontal,7).background(panelShade,in:RoundedRectangle(cornerRadius:10))
+                    .overlay(RoundedRectangle(cornerRadius:10).stroke(panelEdge))
+                Text("DPI").font(.system(size:11,weight:.semibold)).foregroundStyle(ink)
+            }
+            HStack(spacing:10) {
+                Button { if free { adjustBasilisk(value-50) } else { showDpiInfo=true } } label: { Image(systemName:"minus").frame(width:20,height:22) }
+                GeometryReader { g in
+                    let span = max(1,g.size.width-22)
+                    let x = span * min(1,max(0,(dpiValue-100)/Double(ceiling-100)))
+                    ZStack(alignment:.leading) {
+                        Capsule().fill(Color.primary.opacity(0.2)).frame(height:5)
+                        Capsule().fill(basiliskMint).frame(width:x+11,height:5)
+                        Capsule().fill(LinearGradient(colors:[.white,Color(white:0.89)],startPoint:.top,endPoint:.bottom))
+                            .frame(width:22,height:18).shadow(color:.black.opacity(0.28),radius:4,y:2).offset(x:x)
+                    }.frame(height:24).contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance:0).onChanged { v in
+                        guard free else { return }
+                        manualDPI = ""
+                        let fraction = min(1,max(0,(v.location.x-11)/span))
+                        dpiValue = 100+(fraction*Double(ceiling-100)/50).rounded()*50
+                    }.onEnded { _ in
+                        if free { adjustBasilisk(Int(dpiValue)) } else { showDpiInfo = true }
+                    })
+                }.frame(height:24)
+                Button { if free { adjustBasilisk(value+50) } else { showDpiInfo=true } } label: { Image(systemName:"plus").frame(width:20,height:22) }
+            }.buttonStyle(.plain).font(.system(size:14,weight:.semibold))
+            .help(free ? "拖动调节 DPI" : "当前连接仅显示灵敏度，点按查看说明")
+            HStack(spacing:2) {
+                ForEach(Array(displayedStages.enumerated()),id:\.offset) { index,v in
+                    let selected = v == value
+                    Button {
+                        guard writable else { showDpiInfo = true; return }
+                        manualDPI = ""; dpiValue = Double(v); controller.selectDPIStage(index,value:v)
+                    } label: {
+                        Text(String(v)).font(.system(size:12,weight:.semibold))
+                            .frame(maxWidth:.infinity).frame(height:29)
+                            .foregroundStyle(selected ? Color.black : Color.primary)
+                            .background(selected ? basiliskMint : .clear,in:Capsule())
+                            .contentShape(Capsule())
+                    }.buttonStyle(.plain)
+                }
+            }.padding(3).background(panelShade,in:Capsule())
+            HStack {
+                Text("100 – \(ceiling.formatted(.number.locale(Locale(identifier:"en_US")))) DPI  ·  每次 50")
+                Spacer()
+                Button {
+                    if writable && controller.supportsDpiStageEditing { editingDpiStages = true }
+                    else { showDpiInfo = true }
+                } label: {
+                    Text(writable ? "编辑档位 ›" : "只读 · 查看原因 ›")
+                }.buttonStyle(.plain)
+                .popover(isPresented:$showDpiInfo) {
+                    Text(!controller.connected ? "请先唤醒鼠标并重新连接。" : controller.dpiStagesReadOnly ? "蓝牙返回的档位信息不完整，暂时只能读取。可用鼠标上的 DPI 键切换，或改用 2.4 GHz 接收器调节。" : "蓝牙模式按档位切换。点击编辑档位可修改数值，连续调节请使用 2.4 GHz 接收器。").frame(width:230).fixedSize(horizontal:false,vertical:true).padding()
+                }
+            }.font(.system(size:12)).foregroundStyle(ink)
+        }.padding(.horizontal,4).padding(.vertical,6)
+    }
+
+    private func panelRow(_ title:String,_ symbol:String,_ value:String,_ key:String) -> some View {
+        Button {
+            if key == "keys" { onOpenMapping?(); return }
+            withAnimation(.easeInOut(duration:0.18)) { detailRow = detailRow == key ? "" : key }
+        } label: {
+            HStack(spacing:11) {
+                Image(systemName:symbol).frame(width:19)
+                Text(title).font(.system(size:14,weight:.medium))
+                Spacer(minLength:2)
+                if key == "light" && brightnessValue > 0 { Circle().fill(color).frame(width:9,height:9) }
+                Text(value).font(.system(size:13)).foregroundStyle(ink).lineLimit(1)
+                Image(systemName:"chevron.right").font(.system(size:11)).foregroundStyle(ink)
+                    .rotationEffect(.degrees(detailRow == key ? 90 : 0))
+            }.padding(.horizontal,15).frame(height:47).contentShape(Rectangle())
+        }.buttonStyle(.plain)
+    }
+
+    private var panelRows: some View {
+        VStack(spacing:0) {
+            panelRow("响应速度（回报率）","gauge.with.dots.needle.50percent",controller.supportsPollRate ? "\(displayedPollRate) Hz" : "蓝牙 · 不可调","rate")
+            if detailRow == "rate" {
+                if controller.supportsPollRate { pollContent.padding(12) }
+                else { Text("回报率是鼠标每秒报告位置的次数。使用 2.4 GHz 接收器可调节，蓝牙模式不支持。").font(.callout).fixedSize(horizontal:false,vertical:true).padding(12) }
+            }
+            Divider()
+            panelRow("灯光","sun.max",controller.deviceIsBluetooth && brightnessValue > 0 ? "常亮 · \(Int(brightnessValue))%" : lightingSummary,"light")
+            if detailRow == "light" { lightingContent.padding(12).disabled(!controller.connected) }
+            Divider()
+            panelRow("自定义按键","computermouse",buttonsSummary.isEmpty ? "未映射" : buttonsSummary,"keys")
+            Divider()
+            panelRow("配置方案","square.3.layers.3d",controller.supportsProfiles ? profilesSummary : "蓝牙 · 不可用","profiles")
+            if detailRow == "profiles" {
+                if controller.supportsProfiles { profilesContent.padding(12) }
+                else { Text("请使用 2.4 GHz 接收器保存或应用配置方案。").font(.callout).padding(12) }
+            }
+        }.background(panelShade,in:RoundedRectangle(cornerRadius:21))
+            .overlay(RoundedRectangle(cornerRadius:21).stroke(panelEdge).allowsHitTesting(false))
+    }
+
+    private var basiliskDashboard: some View {
+        let cap = max(380,(NSScreen.main?.visibleFrame.height ?? 760)-48)
+        return ScrollView(.vertical,showsIndicators:false) {
+            VStack(spacing:0) {
+                newHeader
+                basiliskHero.padding(.top,5).padding(.bottom,9)
+                Divider()
+                if inStageEditMode && controller.supportsDPIWrites { dpiCard.padding(.vertical,10) }
+                else { panelDpi.padding(.vertical,11) }
+                panelRows
+                HStack {
+                    Button { page = .usage } label: { Label("电量记录",systemImage:"chart.xyaxis.line") }
+                    Spacer()
+                    Button { refreshDevices() } label: { Label(controller.isRefreshing ? "刷新中" : "刷新",systemImage:"arrow.clockwise") }
+                        .disabled(controller.isRefreshing)
+                }.font(.system(size:12)).buttonStyle(.plain).foregroundStyle(ink).padding(.horizontal,7).padding(.top,16)
+                if let version = updateChecker.latestVersion { updateCard(version).padding(.top,10) }
+                if case .heldByAnotherApp? = mouseNotice { heldByAnotherAppNotice }
+                if case .razerSoftware(let names)? = mouseNotice { razerSoftwareNotice(names) }
+                accessoriesSection
+            }.padding(.horizontal,20).padding(.top,19).padding(.bottom,19)
+            .frame(width:390).fixedSize(horizontal:false,vertical:true)
+            .background(GeometryReader { geo in
+                Color.clear.onAppear { panelContentHeight = geo.size.height }
+                    .onChangeCompat(of:geo.size.height) { _,h in panelContentHeight = h }
+            })
+        }.frame(width:390,height:min(cap,panelContentHeight))
+        .overlay(RoundedRectangle(cornerRadius:30).strokeBorder(.white.opacity(0.31),lineWidth:1).allowsHitTesting(false))
+        .clipShape(RoundedRectangle(cornerRadius:30))
+        .environment(\.colorScheme,basiliskDark ? .dark : .light)
+        .onDisappear { detailRow = ""; manualDPI = "" }
+    }
 
     enum Page { case main, color, lights, buttons, usage, profiles, whatsNew, leaderboard }
     @State private var page: Page = .main
@@ -160,10 +377,10 @@ struct PopoverView: View {
     /// the right, and accessories under whichever column has room. Wide rather than tall, so
     /// it fits under the menu bar on a 13-inch screen with more than the mouse plugged in.
     private var twoColumns: Bool {
-        PopoverLayout.usesTwoColumns(preferred: appearance.twoColumns, hasMouse: !noMouse,
+        !controller.isBasiliskX && PopoverLayout.usesTwoColumns(preferred: appearance.twoColumns, hasMouse: !noMouse,
                                      accessories: accessories.available.count)
     }
-    private var popoverWidth: CGFloat { twoColumns ? PopoverLayout.twoColumnWidth : PopoverLayout.oneColumnWidth }
+    private var popoverWidth: CGFloat { controller.isBasiliskX ? 390 : twoColumns ? PopoverLayout.twoColumnWidth : PopoverLayout.oneColumnWidth }
     /// The page's 12 pt inset and the 10 pt gap between the columns.
     private var columnWidth: CGFloat { (popoverWidth - 24 - 10) / 2 }
     /// Sub-pages are one column of text and controls. In two columns they get the Buttons
@@ -196,6 +413,12 @@ struct PopoverView: View {
             }
         }
         .frame(width: popoverWidth)
+        .background {
+            if controller.isBasiliskX {
+                shell.clipShape(RoundedRectangle(cornerRadius: 30))
+                    .background(DashboardGlass().allowsHitTesting(false))
+            }
+        }
         .frame(height: page == .main ? nil : (mainHeight > 0 ? max(mainHeight, page == .color ? colorPageMinHeight : subPageMinHeight) : nil))
         // While a sub-page is showing, the main page is unmounted and the preference reverts
         // to its 0 default — keep the last real measurement so sub-pages stay locked to the
@@ -234,7 +457,7 @@ struct PopoverView: View {
             isShown = true
             if previewEditingStages { editingDpiStages = true }
         }
-        .onDisappear { page = .main; isShown = false }
+        .onDisappear { page = .main; isShown = false; detailRow = ""; editingDpiStages = false; cancelDpiStageEdit() }
     }
 
     // MARK: Sub-pages
@@ -260,7 +483,7 @@ struct PopoverView: View {
             return .init(symbol: accessory.info.kind.symbol, name: accessory.info.name, kind: accessory.info.kind.label)
         }
         guard !accessories.available.isEmpty else { return nil }
-        return .init(symbol: "computermouse", name: controller.deviceName ?? "Mouse", kind: "Mouse")
+        return .init(symbol: "computermouse", name: controller.deviceName ?? "鼠标", kind: "鼠标")
     }
 
     private var colorPage: some View {
@@ -364,7 +587,7 @@ struct PopoverView: View {
     /// whole main page rather than to a control inside one card, so it works whichever cards
     /// are showing (a mouse without a battery has no battery card and no refresh button).
     private var refreshShortcut: some View {
-        Button("Refresh") { refreshDevices() }
+        Button("刷新") { refreshDevices() }
             .keyboardShortcut("r")
             .disabled(controller.isRefreshing)
             .opacity(0)
@@ -372,7 +595,11 @@ struct PopoverView: View {
             .accessibilityHidden(true)
     }
 
-    private var mainPage: some View {
+    @ViewBuilder private var dashboardContent: some View {
+        if controller.isBasiliskX { basiliskDashboard } else { legacyPanel }
+    }
+
+    private var legacyPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
             headerCard
             HolidayHeadline()
@@ -425,6 +652,10 @@ struct PopoverView: View {
             footer
         }
         .padding(12)
+    }
+
+    private var mainPage: some View {
+        dashboardContent
         .frame(width: popoverWidth)
         .background(refreshShortcut)
         .background(GeometryReader { g in Color.clear.preference(key: HeightKey.self, value: g.size.height) })
@@ -524,13 +755,13 @@ struct PopoverView: View {
                 Image(systemName: "computermouse")
                     .font(.system(size: 26, weight: .light))
                     .foregroundStyle(.tertiary)
-                Text(controller.heldByAnotherApp ? HeldByAnotherApp.title
-                     : needsPermission ? "MacRazer can't see your mouse yet" : "No Razer mouse found")
+                Text(controller.heldByAnotherApp ? "其他应用正在使用此鼠标"
+                     : needsPermission ? "MacBasilisk V3X 暂时无法检测到鼠标" : "未找到雷蛇鼠标")
                     .font(.system(size: 12.5, weight: .semibold))
-                Text(controller.heldByAnotherApp ? HeldByAnotherApp.popoverDetail
+                Text(controller.heldByAnotherApp ? "请解除其他应用对鼠标的独占控制，MacBasilisk V3X 会自动重新连接。"
                      : needsPermission
-                     ? "It needs Input Monitoring permission to talk to the mouse."
-                     : "Plug in the wireless dongle or a USB cable, or move the mouse to wake it.")
+                     ? "请授予“输入监控”权限，以便与鼠标通信。"
+                     : "请插入无线接收器、连接 USB 线，或移动鼠标将其唤醒。")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -538,7 +769,7 @@ struct PopoverView: View {
                     Button {
                         AppDelegate.openInputMonitoringSettings()
                     } label: {
-                        Label("Grant Input Monitoring…", systemImage: "lock.shield")
+                        Label("允许输入监控…", systemImage: "lock.shield")
                             .font(.system(size: 11, weight: .medium))
                     }
                     .buttonStyle(.borderless)
@@ -547,7 +778,7 @@ struct PopoverView: View {
                     Button {
                         controller.refreshAll()
                     } label: {
-                        Text(controller.isRefreshing ? "Looking…" : "Look Again")
+                        Text(controller.isRefreshing ? "正在查找…" : "重新查找")
                             .font(.system(size: 11, weight: .medium))
                     }
                     .buttonStyle(.bordered)
@@ -624,11 +855,11 @@ struct PopoverView: View {
                 .frame(width: 34, height: 34)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(controller.deviceName ?? controller.bluetoothMouse?.name
-                         ?? controller.lastBatterySnapshot?.deviceName ?? "No mouse connected")
+                         ?? controller.lastBatterySnapshot?.deviceName ?? "未连接鼠标")
                         .font(.system(size: 13, weight: .semibold))
                         .lineLimit(1)
                     HStack(spacing: 5) {
-                        Text(headerSubtitle)
+                        Text(ChineseDisplay.label(headerSubtitle))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
                         if let ct = connectionType { connectionChip(ct) }
@@ -640,7 +871,7 @@ struct PopoverView: View {
                     if controller.connected && !controller.deviceSupported && supportCard == nil {
                         Button(action: onOpenDeviceTest) {
                             HStack(spacing: 3) {
-                                Text("Help test it")
+                                Text("协助测试")
                                 Image(systemName: "arrow.right").font(.system(size: 9, weight: .semibold))
                             }
                             .font(.system(size: 11, weight: .medium))
@@ -653,7 +884,7 @@ struct PopoverView: View {
                 Circle()
                     .fill(controller.connected ? Color.green : Color.secondary)
                     .frame(width: 8, height: 8)
-                    .accessibilityLabel(controller.connected ? "Connected" : "Not connected")
+                    .accessibilityLabel(controller.connected ? "已连接" : "未连接")
             }
         }
     }
@@ -668,8 +899,7 @@ struct PopoverView: View {
 
     private func supportCardView(_ card: SupportPromptView.Card) -> some View {
         let pid = card.pid
-        return
-        VStack(alignment: .leading, spacing: 10) {
+        return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "checklist")
                     .foregroundStyle(Color.razerGreenText)
@@ -687,22 +917,22 @@ struct PopoverView: View {
                 if card.otherLinksOnly {
                     // Nothing to run on this link: the card only points at another one. It
                     // gets no window each release, so the card has the lasting "no" itself.
-                    Button("Don't Ask Again") { supportPrompt.markDeclined(pid: pid) }
+                    Button("不再询问") { supportPrompt.markDeclined(pid: pid) }
                         .buttonStyle(.plain)
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
-                        .help("Stop asking about this mouse's other connections.")
-                    Button("Got It") { supportPrompt.hideCard(pid: pid) }
+                        .help("不再提示测试此鼠标的其他连接方式。")
+                    Button("知道了") { supportPrompt.hideCard(pid: pid) }
                         .buttonStyle(RazerProminentButtonStyle())
                         .controlSize(.small)
-                        .help("Hide this card until the next update.")
+                        .help("下次更新前隐藏此卡片。")
                 } else {
-                    Button("Not Now") { supportPrompt.hideCard(pid: pid) }
+                    Button("暂不") { supportPrompt.hideCard(pid: pid) }
                         .buttonStyle(.plain)
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
-                        .help("Hide this card until the next update. \"Help test it\" stays under the mouse name.")
-                    Button("Run the Test", action: onOpenDeviceTest)
+                        .help("下次更新前隐藏此卡片，仍可在鼠标名称下点击“协助测试”。")
+                    Button("开始测试", action: onOpenDeviceTest)
                         .buttonStyle(RazerProminentButtonStyle())
                         .controlSize(.small)
                 }
@@ -726,11 +956,11 @@ struct PopoverView: View {
                                             held: controller.heldByAnotherApp)
     }
 
-    /// The active control transport, shown as a small chip beside "Connected". Resolved from
+    /// The active control transport, shown as a small chip beside "已连接". Resolved from
     /// the registry — the PID identifies the link (wireless models enumerate under a
     /// different PID when cabled). The old `charging ⇒ wired` heuristic mislabeled every
     /// wired-only mouse as "2.4 GHz", since a wired mouse never reports charging.
-    /// Bluetooth only reads "Connected" for models with Bluetooth control; any other Razer
+    /// Bluetooth only reads "已连接" for models with Bluetooth control; any other Razer
     /// mouse on Bluetooth is surfaced separately (`bluetoothNotice`).
     private var connectionType: ConnectionChip? {
         guard controller.connected else { return nil }
@@ -778,11 +1008,11 @@ struct PopoverView: View {
     private var bluetoothNoticeText: String {
         switch controller.bluetoothMouse {
         case .accessDenied(let name):
-            return "\(name) can be controlled over Bluetooth, but MacRazer isn't allowed to use Bluetooth. Turn it on in System Settings → Privacy & Security → Bluetooth."
+            return "\(name) 支持蓝牙控制。请在“系统设置 → 隐私与安全性 → 蓝牙”中允许 MacBasilisk V3X 访问蓝牙。"
         case .connecting(let name):
-            return "MacRazer couldn't reach \(name) over Bluetooth yet. It will keep trying."
+            return "暂时无法通过蓝牙连接 \(name)，将继续尝试。"
         case .needsModeSwitch(let name):
-            return "MacRazer can't control \(name) over Bluetooth yet. Switch it to the 2.4 GHz dongle or USB-C to use it now. A Bluetooth test helps add support."
+            return "暂不支持通过蓝牙控制 \(name)。请使用 2.4 GHz 接收器或 USB-C，也可以协助测试蓝牙。"
         case nil:
             return ""
         }
@@ -794,12 +1024,12 @@ struct PopoverView: View {
                 .foregroundStyle(Color.batteryMid)
                 .font(.system(size: 13, weight: .semibold))
             VStack(alignment: .leading, spacing: 2) {
-                Text("Connected via Bluetooth").font(.system(size: 12, weight: .semibold))
+                Text("已通过蓝牙连接").font(.system(size: 12, weight: .semibold))
                 Text(bluetoothNoticeText)
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if case .needsModeSwitch? = controller.bluetoothMouse {
-                    Button("Test it over Bluetooth", action: onTestOverBluetooth)
+                    Button("测试蓝牙连接", action: onTestOverBluetooth)
                         .buttonStyle(.link)
                         .font(.system(size: 11, weight: .medium))
                         .padding(.top, 2)
@@ -832,7 +1062,7 @@ struct PopoverView: View {
     }
 
     private func razerSoftwareNotice(_ names: [String]) -> some View {
-        WarningBanner(title: RazerSoftwareWarning.popoverTitle, detail: RazerSoftwareWarning.popoverDetail(names))
+        WarningBanner(title: "雷蛇软件可能会干扰 MacBasilisk V3X", detail: "请退出 \(names.joined(separator: "、")) 后重试。")
     }
 
     private var heldByAnotherAppNotice: some View {
@@ -841,8 +1071,8 @@ struct PopoverView: View {
                 .foregroundStyle(Color.batteryMid)
                 .font(.system(size: 13, weight: .semibold))
             VStack(alignment: .leading, spacing: 2) {
-                Text(HeldByAnotherApp.title).font(.system(size: 12, weight: .semibold))
-                Text(HeldByAnotherApp.popoverDetail)
+                Text("其他应用正在使用此鼠标").font(.system(size: 12, weight: .semibold))
+                Text("请解除其他应用对鼠标的独占控制，MacBasilisk V3X 会自动重新连接。")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -858,12 +1088,12 @@ struct PopoverView: View {
     /// Quick-switch chips, shown when the Profiles row is expanded: a chip per saved profile
     /// (filled green when active) plus a "+" chip to save the current setup. Switching never
     /// needs a page navigation; only the rarely-needed rename/delete flow lives behind
-    /// "Manage Profiles…".
+    /// "管理配置…".
     private var profilesContent: some View {
         VStack(alignment: .leading, spacing: 8) {
             if controller.profiles.isEmpty && !isAddingProfile {
                 HStack(spacing: 8) {
-                    Text("Save your current setup as a profile")
+                    Text("将当前设置保存为配置")
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                     Spacer()
                     addProfileChip
@@ -878,11 +1108,11 @@ struct PopoverView: View {
             }
             if isAddingProfile { addProfileField }
             if controller.profileApplyFailed {
-                Text("Couldn't apply that. The mouse isn't responding.")
+                Text("鼠标无响应，无法应用设置。")
                     .font(.system(size: 10.5)).foregroundStyle(Color.batteryLow)
             }
             if !controller.profiles.isEmpty {
-                Button("Manage Profiles…") { page = .profiles }
+                Button("管理配置…") { page = .profiles }
                     .buttonStyle(.plain)
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(Color.razerGreenText)
@@ -917,8 +1147,8 @@ struct PopoverView: View {
     private var suggestedProfileName: String {
         let names = Set(controller.profiles.map(\.name))
         var i = controller.profiles.count + 1
-        while names.contains("Profile \(i)") { i += 1 }
-        return "Profile \(i)"
+        while names.contains("配置 \(i)") { i += 1 }
+        return "配置 \(i)"
     }
 
     private var addProfileChip: some View {
@@ -939,21 +1169,21 @@ struct PopoverView: View {
         // dpi == 0 = the first settings read hasn't landed yet; a snapshot taken now
         // would save a profile that later applies as 100 DPI.
         .disabled(controller.dpi == 0)
-        .help(controller.dpi == 0 ? "Waiting for the mouse's current settings…" : "Save current setup as a profile")
+        .help(controller.dpi == 0 ? "正在读取鼠标设置…" : "将当前设置保存为配置")
     }
 
     private var addProfileField: some View {
         HStack(spacing: 6) {
-            TextField("Profile name", text: $newProfileName, onCommit: saveNewProfile)
+            TextField("配置名称", text: $newProfileName, onCommit: saveNewProfile)
                 .textFieldStyle(.plain)
                 .font(.system(size: 12.5))
                 .padding(.horizontal, 8).padding(.vertical, 6)
                 .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
-            Button("Save", action: saveNewProfile)
+            Button("保存", action: saveNewProfile)
                 .buttonStyle(RazerProminentButtonStyle())
                 .controlSize(.small)
                 .disabled(newProfileName.trimmingCharacters(in: .whitespaces).isEmpty)
-            Button("Cancel") { isAddingProfile = false }
+            Button("取消") { isAddingProfile = false }
                 .buttonStyle(.plain)
                 .font(.system(size: 11)).foregroundStyle(.secondary)
         }
@@ -976,8 +1206,8 @@ struct PopoverView: View {
                     .foregroundStyle(Color.razerGreenText)
                     .font(.system(size: 14, weight: .semibold))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Update available").font(.system(size: 12, weight: .semibold))
-                    Text("Version \(version) is out. You're on \(appVersion).")
+                    Text("有可用更新").font(.system(size: 12, weight: .semibold))
+                    Text("已发布 \(version)，当前版本为 \(appVersion)。")
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -993,8 +1223,8 @@ struct PopoverView: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.tertiary)
-                    .help("Skip this version")
-                    .accessibilityLabel("Skip version \(version)")
+                    .help("跳过此版本")
+                    .accessibilityLabel("跳过版本 \(version)")
                 }
             }
             if let error = updateChecker.downloadError {
@@ -1006,7 +1236,7 @@ struct PopoverView: View {
             if updateChecker.phase == .idle, !updateChecker.latestNotes.isEmpty {
                 Button { page = .whatsNew } label: {
                     HStack(spacing: 6) {
-                        Text("What's new in \(version)").font(.system(size: 11, weight: .medium))
+                        Text("\(version) 更新内容").font(.system(size: 11, weight: .medium))
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
                     }
@@ -1018,14 +1248,14 @@ struct PopoverView: View {
             switch updateChecker.phase {
             case .idle: updateActionButton
             case .downloading(let fraction): updateProgress(fraction)
-            case .installing: updateBusyLabel("Installing…")
-            case .restarting: updateBusyLabel("Restarting…")
+            case .installing: updateBusyLabel("正在安装…")
+            case .restarting: updateBusyLabel("正在重启…")
             case .needsRestart: updateNeedsRestart
             }
             // After a failed in-place install the manual route still works — offer it rather
             // than leaving "install it manually" as advice with no button attached.
             if updateChecker.downloadError != nil, !updateChecker.isBusy, updateChecker.canInstallInPlace {
-                Button("Download the DMG instead") {
+                Button("改为下载 DMG") {
                     Task { await updateChecker.downloadAndOpenDMG() }
                 }
                 .buttonStyle(.plain)
@@ -1047,7 +1277,7 @@ struct PopoverView: View {
         } label: {
             HStack(spacing: 6) {
                 Image(systemName: updateChecker.canInstallInPlace ? "arrow.triangle.2.circlepath" : "arrow.down.to.line")
-                Text(updateChecker.canInstallInPlace ? "Update & Restart" : "Download")
+                Text(updateChecker.canInstallInPlace ? "更新并重启" : "下载")
             }
             .font(.system(size: 11.5, weight: .medium))
             .frame(maxWidth: .infinity)
@@ -1099,8 +1329,8 @@ struct PopoverView: View {
                     .foregroundStyle(Color.razerGreenText)
                     .font(.system(size: 14, weight: .semibold))
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Updated to \(appVersion)").font(.system(size: 12, weight: .semibold))
-                    Text("You're on the latest version.")
+                    Text("已更新至 \(appVersion)").font(.system(size: 12, weight: .semibold))
+                    Text("已是最新版本。")
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -1113,13 +1343,13 @@ struct PopoverView: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.tertiary)
-                .help("Dismiss")
-                .accessibilityLabel("Dismiss")
+                .help("关闭")
+                .accessibilityLabel("关闭")
             }
             if !updateChecker.installedNotes.isEmpty {
                 Button { page = .whatsNew } label: {
                     HStack(spacing: 6) {
-                        Text("What's new in \(appVersion)").font(.system(size: 11, weight: .medium))
+                        Text("\(appVersion) 更新内容").font(.system(size: 11, weight: .medium))
                         Spacer(minLength: 0)
                         Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
                     }
@@ -1140,7 +1370,7 @@ struct PopoverView: View {
                 ProgressView(value: fraction)
                     .progressViewStyle(.linear)
                     .tint(.razerGreen)
-                Text("Downloading… \(Int(fraction * 100))%")
+                Text("正在下载… \(Int(fraction * 100))%")
                     .font(.system(size: 10.5)).foregroundStyle(.secondary).monospacedDigit()
             }
         }
@@ -1150,10 +1380,10 @@ struct PopoverView: View {
     /// action that finishes it — not the error-and-retry treatment a failed install gets.
     private var updateNeedsRestart: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Update installed. Quit and reopen MacRazer to use it.")
+            Text("更新已安装，请退出并重新打开 MacBasilisk V3X。")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Quit MacRazer") { NSApplication.shared.terminate(nil) }
+            Button("退出 MacBasilisk V3X") { NSApplication.shared.terminate(nil) }
                 .buttonStyle(RazerProminentButtonStyle())
                 .controlSize(.small)
                 .font(.system(size: 11.5, weight: .medium))
@@ -1221,7 +1451,7 @@ struct PopoverView: View {
                 Button {
                     AppDelegate.openInputMonitoringSettings()
                 } label: {
-                    Label("Grant Input Monitoring…", systemImage: "lock.shield")
+                    Label("允许输入监控…", systemImage: "lock.shield")
                         .font(.system(size: 11, weight: .medium))
                 }
                 .buttonStyle(.borderless)
@@ -1275,25 +1505,25 @@ struct PopoverView: View {
         if !controller.connected {
             if let snapshot = controller.lastBatterySnapshot {
                 let age = LastBatterySnapshot.relativeAgeFormatter.localizedString(for: snapshot.observedAt, relativeTo: Date())
-                if snapshot.wasCharging { return "Last reading: \(snapshot.percent)% · charging · \(age)" }
+                if snapshot.wasCharging { return "上次电量：\(snapshot.percent)% · 充电中 · \(age)" }
                 if let estimate = snapshot.shortEstimateText {
-                    return "\(estimate) · \(age)"
+                    return "\(ChineseDisplay.duration(estimate)) · \(age)"
                 }
-                return "Last reading: \(snapshot.percent)% · \(age) · no estimate yet"
+                return "上次电量：\(snapshot.percent)% · \(age) · 暂无估算"
             }
             switch controller.bluetoothMouse {
-            case .needsModeSwitch: return "On Bluetooth. Use 2.4 GHz or USB-C"
-            case .connecting: return "On Bluetooth. Connecting…"
-            case .accessDenied: return "On Bluetooth. Needs Bluetooth access"
+            case .needsModeSwitch: return "蓝牙连接，请改用 2.4 GHz 或 USB-C"
+            case .connecting: return "正在连接蓝牙…"
+            case .accessDenied: return "需要蓝牙权限"
             case nil: break
             }
-            if needsPermission { return "Needs Input Monitoring permission" }
-            return "Disconnected. Wake the mouse and refresh"
+            if needsPermission { return "需要输入监控权限" }
+            return "连接已断开，请唤醒鼠标并刷新"
         }
-        if controller.charging { return "Charging" }
-        if let est = controller.timeEstimate { return est }
-        if controller.batteryPercent != nil { return "Estimating time remaining…" }
-        return "Reading battery…"
+        if controller.charging { return "充电中" }
+        if let est = controller.timeEstimate { return ChineseDisplay.duration(est) }
+        if controller.batteryPercent != nil { return "正在估算剩余时间…" }
+        return "正在读取电量…"
     }
 
     /// The refresh button and ⌘R: the mouse, and the charge of any accessory with a battery.
@@ -1310,8 +1540,8 @@ struct PopoverView: View {
         }
         .buttonStyle(.borderless)
         .foregroundStyle(.secondary)
-        .help("View battery usage history")
-        .accessibilityLabel("Battery usage history")
+        .help("查看电量使用记录")
+        .accessibilityLabel("电量使用记录")
     }
 
     private var refreshButton: some View {
@@ -1329,8 +1559,8 @@ struct PopoverView: View {
         }
         .buttonStyle(.borderless)
         .foregroundStyle(.secondary)
-        .help(controller.supportsPollRate ? "Refresh battery, DPI and polling rate (⌘R)" : "Refresh battery and DPI (⌘R)")
-        .accessibilityLabel("Refresh")
+        .help(controller.supportsPollRate ? "刷新电量、DPI 和回报率（⌘R）" : "刷新电量和 DPI（⌘R）")
+        .accessibilityLabel("刷新")
         .disabled(controller.isRefreshing)
     }
 
@@ -1338,13 +1568,18 @@ struct PopoverView: View {
         card {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                sectionLabel("DPI", "scope")
+                sectionLabel("鼠标灵敏度", "scope")
                 Spacer()
                 if controller.supportsDpiStageEditing { editStagesButton }
-                Text(verbatim: "\(Int(dpiValue))")
-                    .font(.system(size: 12, weight: .medium)).monospacedDigit()
+                if controller.isBasiliskX && controller.supportsFreeDPI {
+                    TextField(String(Int(dpiValue)),text:$manualDPI).frame(width:66).multilineTextAlignment(.trailing)
+                        .onSubmit { if let n = Int(manualDPI) { adjustBasilisk(n) } else { manualDPI = "" } }
+                    Text("DPI").font(.caption)
+                } else { Text(verbatim: "\(Int(dpiValue))").monospacedDigit() }
             }
             if controller.supportsFreeDPI {
+                HStack {
+                if controller.isBasiliskX { Button { adjustBasilisk(Int(dpiValue)-50) } label: { Image(systemName:"minus") }.buttonStyle(.plain) }
                 Slider(value: $dpiValue, in: 100...Double(controller.deviceMaxDPI), step: 50) { editing in
                     if !editing { commitDPI(dpiValue) }
                 }
@@ -1352,12 +1587,32 @@ struct PopoverView: View {
                 .controlSize(.small)
                 .holidaySliderStripes((dpiValue - 100) / max(1, Double(controller.deviceMaxDPI) - 100))
                 .scrollAdjusts($dpiValue, in: 100...Double(controller.deviceMaxDPI), snap: 50, onCommit: commitDPI)
+                if controller.isBasiliskX { Button { adjustBasilisk(Int(dpiValue)+50) } label: { Image(systemName:"plus") }.buttonStyle(.plain) }
+                }
+            }
+            if controller.isBasiliskX && controller.deviceIsBluetooth && controller.supportsDPIWrites && !inStageEditMode {
+                Text("蓝牙模式下点击切换档位，点“编辑”可修改每档数值。")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if controller.isBasiliskX, let index = editingDpiStage, controller.dpiStages.indices.contains(index) {
+                let range = Self.stageRange(stages: controller.dpiStages, index: index, maxDPI: controller.deviceMaxDPI)
+                let low = ((range.lowerBound + 49) / 50) * 50
+                let high = (range.upperBound / 50) * 50
+                if high > low {
+                    let original = controller.dpiStages[index]
+                    HStack {
+                        Slider(value: Binding(get: { Double(min(high,max(low,Int(dpiStageDraft) ?? original))) },
+                                              set: { dpiStageDraft = String(Int($0)) }),
+                               in: Double(low)...Double(high),step:50).tint(.razerGreen)
+                        Button("保存") { commitDpiStage(index:index) }
+                    }
+                }
             }
             HStack(spacing: 6) {
                 ForEach(Array(displayedStages.enumerated()), id: \.offset) { index, value in
                     dpiChip(value, index: index)
                 }
-                if controller.supportsFreeDPI && !inStageEditMode { customChip }
+                if controller.supportsFreeDPI && !inStageEditMode && !controller.isBasiliskX { customChip }
             }
             // Edit mode frames the stage row in green, so it's clear the chips edit now.
             .padding(inStageEditMode ? 5 : 0)
@@ -1374,10 +1629,10 @@ struct PopoverView: View {
                 // With its DPI button in MacRazer's hands, a short press does another action
                 // (`DpiDriverModeNeed.stagesLocked`), so the button isn't named.
                 Text(controller.dpiStagesReadOnly && controller.dpiDriverMode == .engaged
-                     ? "This mouse stores its stages in a way MacRazer can't write over Bluetooth yet."
+                     ? "暂不支持通过蓝牙修改此鼠标的 DPI 档位。"
                      : controller.dpiStagesReadOnly
-                     ? "Switch stages with the mouse's DPI button. This mouse stores its stages in a way MacRazer can't write over Bluetooth yet."
-                     : "Switch stages with the mouse's DPI button. Changing them over Bluetooth isn't tested on this mouse yet.")
+                     ? "请用鼠标上的 DPI 键切换档位。暂不支持通过蓝牙修改。"
+                     : "请用鼠标上的 DPI 键切换档位。蓝牙修改功能未经测试。")
                     .font(.system(size: 10.5)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else if let dpiStageError {
@@ -1386,7 +1641,7 @@ struct PopoverView: View {
                 Text(error).font(.system(size: 10.5)).foregroundStyle(Color.batteryLow)
             } else if inStageEditMode || editingDpiStage != nil {
                 Text(editingDpiStage.map { stageRangeHint(index: $0) }
-                     ?? "Click a stage to change its DPI. Press Return to save it.")
+                     ?? "点击档位修改 DPI，按回车保存。")
                     .font(.system(size: 10.5)).foregroundStyle(.secondary)
             }
         }
@@ -1411,12 +1666,12 @@ struct PopoverView: View {
             cancelDpiStageEdit()
             editingDpiStages = false
         } label: {
-            Label(editingDpiStages ? "Done" : "Edit", systemImage: editingDpiStages ? "checkmark" : "pencil")
+            Label(editingDpiStages ? "完成" : "编辑", systemImage: editingDpiStages ? "checkmark" : "pencil")
                 .font(.system(size: 10.5, weight: .medium))
         }
         .buttonStyle(.borderless)
         .foregroundStyle(Color.razerGreenText)
-        .help(editingDpiStages ? "Stop editing the DPI stages" : "Change the DPI of each stage on the mouse")
+        .help(editingDpiStages ? "结束编辑 DPI 档位" : "修改各档位的 DPI")
         .disabled(controller.isUpdatingDpiStages)
     }
 
@@ -1443,9 +1698,9 @@ struct PopoverView: View {
     private func stageRangeHint(index: Int) -> String {
         let range = Self.stageRange(stages: controller.dpiStages, index: index, maxDPI: controller.deviceMaxDPI)
         guard range.lowerBound < range.upperBound else {
-            return "The stages next to stage \(index + 1) leave it no room. Change one of them first."
+            return "第 \(index + 1) 档没有调整空间，请先修改相邻档位。"
         }
-        return "Stage \(index + 1) can be \(range.lowerBound) to \(range.upperBound). Return saves, Esc cancels."
+        return "第 \(index + 1) 档范围为 \(range.lowerBound)–\(range.upperBound)。回车保存，Esc 取消。"
     }
 
     /// A fixed-preset DPI chip.
@@ -1489,10 +1744,10 @@ struct PopoverView: View {
         .font(.system(size: 10.5, weight: active ? .semibold : .regular).monospacedDigit())
         // The active stage is a solid fill like every other selected chip; the rest keep the
         // neutral chip and readable secondary text, with the stage hue only as an outline.
-        .foregroundStyle(active ? accent.onColor : Color.secondary)
+        .foregroundStyle(active ? (controller.isBasiliskX ? Color.black : accent.onColor) : Color.primary)
         .frame(maxWidth: .infinity)
         .frame(height: ChipMetrics.height)
-        .background(active ? accent.color : Color.primary.opacity(0.08),
+        .background(active ? (controller.isBasiliskX ? Color(red:0.67,green:1,blue:0.54) : accent.color) : Color.primary.opacity(0.07),
                     in: RoundedRectangle(cornerRadius: 6))
         .overlay {
             if inStageEditMode {
@@ -1500,20 +1755,20 @@ struct PopoverView: View {
                 RoundedRectangle(cornerRadius: 6)
                     .strokeBorder(editing ? Color.razerGreen : accent.color,
                                   style: StrokeStyle(lineWidth: editing ? 2 : 1.5, dash: editing ? [] : [4, 2]))
-            } else if !active {
+            } else if !active && !controller.isBasiliskX {
                 RoundedRectangle(cornerRadius: 6).strokeBorder(accent.color.opacity(0.7), lineWidth: 1)
             }
         }
         .hoverHighlight(RoundedRectangle(cornerRadius: 6))
         .contextMenu {
             if controller.supportsDpiStageEditing {
-                Button("Edit DPI") { beginDpiStageEdit(index: index, value: value) }
+                Button("编辑 DPI") { beginDpiStageEdit(index: index, value: value) }
             }
         }
-        .help(inStageEditMode ? "Stage \(index + 1) · Click to change its DPI"
-              : controller.supportsDpiStageEditing ? "Stage \(index + 1) · Right-click or use Edit to change it"
-              : controller.hasDpiStageTable ? "Stage \(index + 1)" : "Set \(value) DPI")
-        .accessibilityLabel(editing ? "Stage \(index + 1) DPI"
+        .help(inStageEditMode ? "第 \(index + 1) 档 · 点击修改 DPI"
+              : controller.supportsDpiStageEditing ? "第 \(index + 1) 档 · 右键或点击“编辑”修改"
+              : controller.hasDpiStageTable ? "第 \(index + 1) 档" : "设为 \(value) DPI")
+        .accessibilityLabel(editing ? "第 \(index + 1) 档 DPI"
                             : !controller.hasDpiStageTable ? "\(value) DPI" : DPIStageAccent.accessibilityLabel(
             value: value, stageIndex: index))
         .accessibilityAddTraits(active ? .isSelected : [])
@@ -1558,8 +1813,8 @@ struct PopoverView: View {
         guard let value = Int(dpiStageDraft), range.contains(value) else {
             // Keep the field open so the number can be fixed, with the range that fits.
             dpiStageError = range.lowerBound < range.upperBound
-                ? "Stage \(index + 1) must be between \(range.lowerBound) and \(range.upperBound)."
-                : "The stages next to stage \(index + 1) leave it no room. Change one of them first."
+                ? "第 \(index + 1) 档必须介于 \(range.lowerBound) 和 \(range.upperBound) 之间。"
+                : "第 \(index + 1) 档没有调整空间，请先修改相邻档位。"
             return
         }
         defer { editingDpiStage = nil; dpiStageFieldFocused = false }
@@ -1597,7 +1852,7 @@ struct PopoverView: View {
 
     private var sleepTimerControls: some View {
         VStack(alignment: .leading, spacing: 8) {
-            powerCaption("Sleep after")
+            powerCaption("休眠时间")
             HStack(spacing: 6) {
                 Image(systemName: "moon.fill").font(.system(size: 10)).foregroundStyle(.secondary)
                 Slider(value: $sleepTimeoutValue, in: 60...900, step: 15) { editing in
@@ -1609,14 +1864,14 @@ struct PopoverView: View {
                 .scrollAdjusts($sleepTimeoutValue, in: 60...900, snap: 15) { controller.setSleepTimeout(Int($0)) }
             }
             .disabled(controller.sleepTimeout == nil)
-            ChipPicker(label: "Sleep after", values: [60, 120, 300, 600, 900],
+            ChipPicker(label: "休眠时间", values: [60, 120, 300, 600, 900],
                        // The slider's value, so the row agrees with itself; nothing before the
                        // mouse has reported one.
                        selection: RazerCommands.chipSelection(held: controller.sleepTimeout,
                                                               sliderValue: sleepTimeoutValue,
                                                               in: RazerCommands.idleTimeRange),
                        title: { formatSleepTimeout($0, compact: true) },
-                       spokenTitle: { "Sleep after \(formatSleepTimeout($0))" }) { value in
+                       spokenTitle: { "闲置 \(formatSleepTimeout($0)) 后休眠" }) { value in
                 sleepTimeoutValue = Double(value)
                 controller.setSleepTimeout(value)
             }
@@ -1631,7 +1886,7 @@ struct PopoverView: View {
     /// timer, over the 5% to 25% OpenRazer's driver takes.
     private var lowBatteryControls: some View {
         VStack(alignment: .leading, spacing: 8) {
-            powerCaption("Low battery at")
+            powerCaption("低电量阈值")
             HStack(spacing: 6) {
                 Image(systemName: "battery.25").font(.system(size: 10)).foregroundStyle(.secondary)
                 Slider(value: $lowBatteryThresholdValue, in: lowBatteryRange, step: 1) { editing in
@@ -1646,17 +1901,17 @@ struct PopoverView: View {
                 }
             }
             .disabled(controller.lowBatteryThreshold == nil)
-            ChipPicker(label: "Low battery at", values: [5, 10, 15, 20, 25],
+            ChipPicker(label: "低电量阈值", values: [5, 10, 15, 20, 25],
                        selection: RazerCommands.chipSelection(held: controller.lowBatteryThreshold,
                                                               sliderValue: lowBatteryThresholdValue,
                                                               in: RazerCommands.lowBatteryThresholdRange),
                        title: { "\($0)%" },
-                       spokenTitle: { "Low battery at \($0) percent" }) { value in
+                       spokenTitle: { "电量低至 \($0)% 时提醒" }) { value in
                 lowBatteryThresholdValue = Double(value)
                 controller.setLowBatteryThreshold(value)
             }
             .disabled(controller.lowBatteryThreshold == nil)
-            .help("The charge level where the mouse itself flags a low battery.")
+            .help("鼠标在电量降至此值时发出低电量提示。")
             if let error = controller.lowBatteryThresholdError {
                 Text(error).font(.system(size: 10.5)).foregroundStyle(Color.batteryLow)
             }
@@ -1694,9 +1949,9 @@ struct PopoverView: View {
     /// "5m 00s". `compact` is for the preset chips, five to a row: "5m".
     private func formatSleepTimeout(_ seconds: Int, compact: Bool = false) -> String {
         let minutes = seconds / 60, rest = seconds % 60
-        if minutes == 0 { return compact ? "\(rest)s" : "\(rest) s" }
-        if compact { return rest == 0 ? "\(minutes)m" : "\(minutes)m\(rest)s" }
-        return rest == 0 ? "\(minutes) min" : "\(minutes) min \(rest) s"
+        if minutes == 0 { return compact ? "\(rest)秒" : "\(rest) 秒" }
+        if compact { return rest == 0 ? "\(minutes)分" : "\(minutes)分\(rest)秒" }
+        return rest == 0 ? "\(minutes) 分钟" : "\(minutes) 分 \(rest) 秒"
     }
 
     /// The custom DPI chip — shows the saved manual value, green outline to mark it as the
@@ -1721,15 +1976,16 @@ struct PopoverView: View {
         .overlay(RoundedRectangle(cornerRadius: 6)
             .stroke(active ? Color.clear : Color.razerGreen.opacity(0.55), lineWidth: 1))
         .hoverHighlight(RoundedRectangle(cornerRadius: 6))
-        .help("Your custom DPI. Set it with the slider.")
-        .accessibilityLabel("Custom, \(active ? Int(dpiValue) : customDPI) DPI")
+        .help("拖动滑块设置自定义 DPI。")
+        .accessibilityLabel("自定义，\(active ? Int(dpiValue) : customDPI) DPI")
         .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     /// The Polling rate row's expanded content; the row itself shows the current rate.
     private var pollContent: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ChipPicker(label: "Polling rate", values: pollRates, selection: displayedPollRate,
+            Text("鼠标每秒向电脑报告位置的次数。数值越高，响应越快，也更耗电。").font(.caption).foregroundStyle(.secondary)
+            ChipPicker(label: "回报率", values: pollRates, selection: displayedPollRate,
                        title: Self.pollChipTitle, spokenTitle: { "\($0) Hz" }) { controller.setPollRate($0) }
 
             if let tip = pollRateTip(displayedPollRate) {
@@ -1739,8 +1995,8 @@ struct PopoverView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if showsPollRateBatteryHint {
-                Label("1000 Hz uses the most battery. 500 Hz feels about the same "
-                      + "for everyday use.", systemImage: "leaf")
+                Label("1000 Hz 最耗电，日常使用时 "
+                      + "500 Hz 的手感与它接近。", systemImage: "leaf")
                     .font(.system(size: 10.5))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1764,18 +2020,18 @@ struct PopoverView: View {
         let battery = controller.deviceHasBattery
         switch hz {
         case 2000, 4000, 8000:
-            return battery ? "HyperPolling: the quickest response, best on a high refresh rate display. "
-                             + "Uses the battery much faster, and more CPU."
-                           : "HyperPolling: the quickest response, best on a high refresh rate display. Uses more CPU."
-        case 1000: return "Smoothest and quickest to respond. Best for gaming."
-        case 250: return battery ? "Easy on the battery, and smoother than 125 Hz."
-                                 : "Smoother than 125 Hz, but less than 500 Hz."
-        case 500: return battery ? "Smooth for everyday work, and easier on the battery."
-                                 : "Smooth for everyday work."
-        case 125: return battery ? "Lasts longest on a charge. The pointer can feel less smooth, "
-                                    + "especially on high refresh rate displays."
-                                 : "The pointer can feel less smooth, especially on high "
-                                    + "refresh rate displays."
+            return battery ? "超高回报率响应最快，适合高刷新率屏幕。"
+                             + "耗电更快，处理器占用更高。"
+                           : "超高回报率响应最快，适合高刷新率屏幕，处理器占用更高。"
+        case 1000: return "响应快速流畅，适合游戏。"
+        case 250: return battery ? "省电且比 125 Hz 更流畅。"
+                                 : "流畅度介于 125 Hz 与 500 Hz 之间。"
+        case 500: return battery ? "日常使用流畅且省电。"
+                                 : "适合日常使用。"
+        case 125: return battery ? "续航最长，指针可能不够流畅，"
+                                    + "在高刷新率屏幕上尤为明显。"
+                                 : "指针可能不够流畅，"
+                                    + "在高刷新率屏幕上尤为明显。"
         default: return nil
         }
     }
@@ -1805,7 +2061,7 @@ struct PopoverView: View {
                     }
                 }
                 if lights.differ {
-                    Text("Your lights are at different levels. Moving this slider sets them all to the same one.")
+                    Text("各区域亮度不同，拖动滑块可统一亮度。")
                         .font(.system(size: 10.5))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1815,8 +2071,8 @@ struct PopoverView: View {
             // device write, so a failed change snaps the picker back by itself — no local
             // state, no suppression flags.
             if controller.supportsLightingEffects {
-                ChipPicker(label: "Lighting effect", values: controller.availableEffects,
-                           selection: controller.effect, title: { $0.rawValue }) { controller.setEffect($0) }
+                ChipPicker(label: "灯光效果", values: controller.availableEffects,
+                           selection: controller.effect, title: { $0.displayName }) { controller.setEffect($0) }
                 if controller.effect == .wave {
                     WaveSpeedSlider(value: $waveSpeedValue) { controller.setWaveSpeed(WaveSpeed.byte(fromFraction: $0)) }
                         .transition(.opacity)
@@ -1824,7 +2080,7 @@ struct PopoverView: View {
             }
 
             if controller.lightHasFixedColor {
-                Text("This mouse's light has one colour of its own, so only its brightness changes.")
+                Text("此鼠标的灯光颜色固定，仅可调整亮度。")
                     .font(.system(size: 10.5))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1846,8 +2102,8 @@ struct PopoverView: View {
             }
 
             if showsLightingBatteryHint {
-                Label("Bright lighting drains the battery faster. Around \(Battery.lightingHintBrightnessPercent)% "
-                      + "or lower lasts noticeably longer.", systemImage: "leaf")
+                Label("亮度越高越耗电。调至 \(Battery.lightingHintBrightnessPercent)% "
+                      + "或更低可延长续航。", systemImage: "leaf")
                     .font(.system(size: 10.5))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1857,17 +2113,17 @@ struct PopoverView: View {
     }
 
     /// What the collapsed Lighting row says: the effect and brightness, or just the brightness
-    /// where effects can't be read (Bluetooth), or "Off". "Mixed" stands in for the brightness
+    /// where effects can't be read (Bluetooth), or "关闭". "混合" stands in for the brightness
     /// while the lights differ, except during a drag, which is about to level them.
     private var lightingSummary: String {
         // 0% draws nothing whatever the effect, the same rule `showsLightingBatteryHint` uses.
-        if Int(brightnessValue) == 0 { return "Off" }
+        if Int(brightnessValue) == 0 { return "关闭" }
         let mixed = controller.separateLights.differ && Int(brightnessValue) == controller.brightness
-        let level = mixed ? "Mixed" : "\(Int(brightnessValue))%"
+        let level = mixed ? "混合" : "\(Int(brightnessValue))%"
         if !controller.supportsLightingEffects { return level }
-        if controller.effect == .off { return "Off" }
-        if !controller.lightHasBrightness { return controller.effect.rawValue }
-        return "\(controller.effect.rawValue) · \(level)"
+        if controller.effect == .off { return "关闭" }
+        if !controller.lightHasBrightness { return controller.effect.displayName }
+        return "\(controller.effect.displayName) · \(level)"
     }
 
     /// Reads the local slider value, not `controller.brightness`, so the hint tracks the
@@ -1894,7 +2150,7 @@ struct PopoverView: View {
         if !devices.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
-                    Text("Other Razer devices")
+                    Text("其他雷蛇设备")
                         .font(.system(size: 10.5, weight: .semibold))
                         .textCase(.uppercase)
                         .foregroundStyle(.secondary)
@@ -1976,50 +2232,56 @@ struct PopoverView: View {
     private var settingsGroup: some View {
         let rows = groupRows
         // Same 10 pt rhythm as the cards above, so each section reads as its own card.
-        return VStack(spacing: 10) {
+        return VStack(spacing: 0) {
+            if controller.isBasiliskX && controller.deviceIsBluetooth {
+                HStack { Label("响应速度（回报率）",systemImage:"timer"); Spacer(); Text("蓝牙 · 不可调").foregroundStyle(.secondary) }
+                    .font(.system(size:12)).padding(13).help("回报率是每秒报告位置的次数。使用 2.4 GHz 接收器可调节。")
+                Divider()
+            }
             // Keyed by row, not position, so a row appearing or vanishing (another mouse, the
             // poll rate turning out to be supported) doesn't shift the others' identity.
             ForEach(rows, id: \.self) { row in
                 // Each row is its own card, open or closed, rather than one card split by
                 // separators: an open section's controls stay clearly inside their row.
-                cardSurface(Group {
+                Group {
                     switch row {
                     case .section(.polling):
-                        disclosureRow(.polling, title: "Polling rate", symbol: "timer", tint: .blue,
+                        disclosureRow(.polling, title: "响应速度（回报率）", symbol: "timer", tint: .blue,
                                       value: "\(displayedPollRate) Hz") { pollContent }
                     case .section(.lighting):
-                        disclosureRow(.lighting, title: "Lighting", symbol: "light.max", tint: .orange,
+                        disclosureRow(.lighting, title: "灯光", symbol: "light.max", tint: .orange,
                                       value: lightingSummary) { lightingContent }
                     case .section(.power):
-                        disclosureRow(.power, title: "Power Management", symbol: "moon.zzz", tint: .indigo,
+                        disclosureRow(.power, title: "电源管理", symbol: "moon.zzz", tint: .indigo,
                                       value: powerSummary,
                                       valueColor: controller.sleepTimeoutError == nil
                                           && controller.lowBatteryThresholdError == nil ? .secondary : .batteryLow) {
                             powerManagementContent
                         }
                     case .section(.profiles):
-                        disclosureRow(.profiles, title: "Profiles", symbol: CompatSymbol.profiles,
+                        disclosureRow(.profiles, title: "配置方案", symbol: CompatSymbol.profiles,
                                       tint: .purple, value: profilesSummary,
                                       valueColor: controller.profileApplyFailed ? .batteryLow : .secondary) {
                             profilesContent
                         }
                     case .buttons:
-                        Button { page = .buttons } label: {
-                            groupRowLabel(title: "Buttons", symbol: "keyboard", tint: .razerGreenText,
+                        Button { if controller.isBasiliskX, let onOpenMapping { onOpenMapping() } else { page = .buttons } } label: {
+                            groupRowLabel(title: "自定义按键", symbol: "keyboard", tint: .razerGreenText,
                                           value: buttonsSummary,
                                           valueColor: buttonsNeedAccess ? .batteryMid : .secondary,
                                           expanded: false)
                         }
                         .buttonStyle(.plain)
                         .disabled(!controller.connected)
-                        .accessibilityLabel("Configure Buttons")
+                        .accessibilityLabel("配置按键")
                         .accessibilityValue(buttonsSummary)
                     }
                 }
-                .frame(maxWidth: .infinity))
+                .frame(maxWidth: .infinity)
                 .holidayPeekSpot(.popover)
+                if row != rows.last { Divider().padding(.leading,12) }
             }
-        }
+        }.padding(.vertical,4).background(Color.primary.opacity(0.06),in:RoundedRectangle(cornerRadius:19))
     }
 
     private func disclosureRow<Content: View>(_ section: DisclosureSection, title: String, symbol: String,
@@ -2036,7 +2298,7 @@ struct PopoverView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(title)
             .accessibilityValue(value)
-            .accessibilityHint(expanded ? "Collapses the \(title) settings" : "Shows the \(title) settings")
+            .accessibilityHint(expanded ? "收起\(title)设置" : "展开\(title)设置")
             if expanded {
                 content()
                     .disabled(!controller.connected)
@@ -2057,9 +2319,9 @@ struct PopoverView: View {
         HStack(spacing: 8) {
             Image(systemName: symbol)
                 .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(tint)
+                .foregroundStyle(controller.isBasiliskX ? Color.primary : tint)
                 .frame(width: 22, height: 22)
-                .background(tint.opacity(0.22), in: RoundedRectangle(cornerRadius: 6))
+                .background(tint.opacity(controller.isBasiliskX ? 0 : 0.22), in: RoundedRectangle(cornerRadius: 6))
             Text(title).font(.system(size: 12, weight: .medium))
             Spacer(minLength: 6)
             Text(value)
@@ -2090,18 +2352,18 @@ struct PopoverView: View {
     }
 
     private var buttonsSummary: String {
-        if buttonsNeedAccess { return "Needs access" }
+        if buttonsNeedAccess { return "需要授权" }
         // Resetting a button to "None (default)" stores `.passthrough` rather than removing it.
         let count = remapper.mappings.values.filter { $0 != .passthrough }.count
-        return count == 0 ? "" : "\(count) remapped"
+        return count == 0 ? "" : "已映射 \(count) 个"
     }
 
     private var profilesSummary: String {
         // A failed apply turns this red (see the row) rather than replacing it, so the row
         // still says which profile is actually active; the error text is in the expanded
         // section.
-        if controller.profiles.isEmpty { return "None saved" }
-        return controller.profiles.first { $0.id == controller.activeProfileID }?.name ?? "None active"
+        if controller.profiles.isEmpty { return "暂无配置" }
+        return controller.profiles.first { $0.id == controller.activeProfileID }?.name ?? "未启用"
     }
 
     // MARK: Footer
@@ -2121,8 +2383,8 @@ struct PopoverView: View {
             }
             .buttonStyle(.plain)
             .onHover { versionHovered = $0 }
-            .help("Open the MacRazer website")
-            Text(verbatim: "· unofficial").font(.system(size: 11)).foregroundStyle(.tertiary)
+            .help("打开 MacBasilisk V3X 网站")
+            Text(verbatim: "· 非官方").font(.system(size: 11)).foregroundStyle(.tertiary)
             Spacer()
             // One quiet icon, never a banner: the popover is where people spend their time,
             // and anything louder here would read as nagging.
@@ -2134,8 +2396,8 @@ struct PopoverView: View {
             }
             .buttonStyle(.plain)
             .onHover { tipHovered = $0 }
-            .help("Leave a tip: MacRazer is free and built in spare time")
-            .accessibilityLabel("Leave a tip")
+            .help("支持上游作者 SorcRR")
+            .accessibilityLabel("赞赏原作者 SorcRR")
             .padding(.trailing, 8)
             Button(action: onOpenSettings) {
                 Image(systemName: "gearshape")
@@ -2147,12 +2409,12 @@ struct PopoverView: View {
             }
             .buttonStyle(.plain)
             .onHover { gearHovered = $0 }
-            .help("MacRazer settings (⌘,)")
-            .accessibilityLabel("Settings")
+            .help("MacBasilisk V3X 设置（⌘,）")
+            .accessibilityLabel("设置")
             // The same shortcut as the right-click menu's "Settings…", and every Mac app's.
             .keyboardShortcut(",")
             .padding(.trailing, 6)
-            Button("Quit") { NSApplication.shared.terminate(nil) }
+            Button("退出") { NSApplication.shared.terminate(nil) }
                 .buttonStyle(.borderless)
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)

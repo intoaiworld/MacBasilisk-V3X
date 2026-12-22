@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import Foundation
@@ -2868,6 +2869,13 @@ final class MouseController: ObservableObject, @unchecked Sendable {
     }
 
     /// Populate plausible state for the `render-ui` preview command (no device needed).
+    func loadBasiliskPreview() {
+        loadPreviewState()
+        deviceID = 0x00BA
+        deviceIsBluetooth = true
+        deviceName = "Razer Basilisk V3 X"
+        deviceMaxDPI = 18000
+    }
     func loadPreviewState() {
         connected = true
         deviceName = "Razer Cobra HyperSpeed"

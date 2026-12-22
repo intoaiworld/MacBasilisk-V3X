@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 /// Sample copy for the `render-*` commands.
@@ -35,6 +36,6 @@ MacRazer now starts at login and installs its own updates, with Settings and Abo
 ### Install
 This build is unsigned, so first launch shows the standard Gatekeeper warning.
 
-**Full changelog:** https://github.com/SorcRR/MacRazer/blob/master/CHANGELOG.md
+**Full changelog:** https://github.com/liuru96/MacBasilisk-V3X/blob/master/CHANGELOG.md
 """
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import AppKit
@@ -76,22 +77,22 @@ struct SupportPromptView: View {
     private var checkupButtons: some View {
         HStack(spacing: 10) {
             Spacer()
-            Button("No Thanks", action: onNotNow)
+            Button("不用了", action: onNotNow)
                 .keyboardShortcut(.cancelAction)
             // Not the default action, like Run the Test: the window opens on its own.
-            Button("Run Check-up", action: onRunTest)
+            Button("开始检查", action: onRunTest)
                 .buttonStyle(RazerProminentButtonStyle())
         }
     }
 
     private var checkupBody: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("MacRazer fully supports this mouse. A quick check-up confirms that everything works on your Mac too, and the report helps catch anything a firmware update breaks.")
+            Text("此鼠标已完全支持。快速检查可验证在本机上的功能，帮助发现固件更新引起的问题。")
                 .font(.system(size: 13))
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 8) {
-                point("clock", "About 2 minutes. You click a few buttons when asked.")
-                point("eye", "You see the full report before anything is sent.")
+                point("clock", "约需 2 分钟，按提示点击几个按键即可。")
+                point("eye", "发送前可以查看完整报告。")
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -101,7 +102,7 @@ struct SupportPromptView: View {
 
     private var askButtons: some View {
         HStack(spacing: 10) {
-            Button("Don't ask for this mouse", action: onDontAsk)
+            Button("不再询问此鼠标", action: onDontAsk)
                 .buttonStyle(.plain)
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
@@ -109,15 +110,15 @@ struct SupportPromptView: View {
             if mouse.canControl && nothingToRunHere {
                 // Nothing to run on this link. Got It ends the ask, like "Don't ask", but
                 // reads as the answer to a note rather than a refusal.
-                Button("Got It", action: onDontAsk)
+                Button("知道了", action: onDontAsk)
                     .keyboardShortcut(.cancelAction)
                     .buttonStyle(RazerProminentButtonStyle())
             } else {
-                Button("Not Now", action: onNotNow)
+                Button("暂不", action: onNotNow)
                     .keyboardShortcut(.cancelAction)
                 // Not the default action: the window opens on its own, and Return pressed for
                 // something else shouldn't start a test.
-                Button(mouse.canControl ? "Run the Test" : "Get Started", action: onRunTest)
+                Button(mouse.canControl ? "开始测试" : "开始使用", action: onRunTest)
                     .buttonStyle(RazerProminentButtonStyle())
             }
         }
@@ -125,19 +126,19 @@ struct SupportPromptView: View {
 
     /// The first line of the "test again" window.
     static func retestLead(version: String) -> String {
-        "Thanks for testing this mouse before. MacRazer \(version) is out, and your mouse may work better now. A new test shows what changed."
+        "感谢之前的测试。MacBasilisk V3X \(version) 已发布，可再次测试查看变化。"
     }
 
     private var title: String {
-        if checkup { return "Check that everything works" }
-        if showsRetest { return "Test your mouse again" }
-        guard mouse.canControl else { return "We found a new Razer mouse" }
+        if checkup { return "检查功能是否正常" }
+        if showsRetest { return "重新测试鼠标" }
+        guard mouse.canControl else { return "发现新的雷蛇鼠标" }
         if nothingToRunHere {
-            return links.count > 1 ? "Test your mouse's other connections" : "Test your mouse's other connection"
+            return links.count > 1 ? "测试鼠标的其他连接方式" : "测试鼠标的另一种连接方式"
         }
         switch support {
-        case .full, .partly: return "Help finish support for your mouse"
-        case .unknown: return "Help us support your mouse"
+        case .full, .partly: return "协助完善鼠标支持"
+        case .unknown: return "协助适配你的鼠标"
         }
     }
 
@@ -159,7 +160,7 @@ struct SupportPromptView: View {
     }
 
     static func retestCardText(version: String) -> (title: String, detail: String) {
-        ("Test your mouse again", "MacRazer \(version) is out. A new test shows whether this mouse works better now.")
+        ("重新测试鼠标", "MacBasilisk V3X \(version) 已发布。再次测试可检查兼容性是否改善。")
     }
 
     static func cardText(pid: Int) -> (title: String, detail: String) {
@@ -168,36 +169,36 @@ struct SupportPromptView: View {
 
     private static func cardText(_ ask: RazerDevices.LinkAsk) -> (title: String, detail: String) {
         if ask.nothingToRunHere {
-            return (ask.links.count > 1 ? "Test its other connections" : "Test its other connection",
+            return (ask.links.count > 1 ? "测试其他连接方式" : "测试另一种连接方式",
                     linkSummary(ask.links))
         }
         switch ask.support {
         case .full, .partly:
             let missing = ask.here
-            return ("Help finish support for this mouse",
-                    "\(DeviceTestView.list(missing)) still \(missing.count == 1 ? "needs" : "need") testing. A short test checks just that.")
+            return ("协助完善此鼠标的支持",
+                    "待测试：\(DeviceTestView.list(missing).replacingOccurrences(of: "Lighting", with: "灯光").replacingOccurrences(of: ", ", with: "、"))。只需进行一次简短测试。")
         case .unknown:
-            return ("Help us support this mouse", "A 2-minute test shows us what it can do. You review the report before it's sent.")
+            return ("协助适配此鼠标", "测试约需 2 分钟，发送前可查看报告。")
         }
     }
 
     /// One line naming the links still to test, for the card.
     static func linkSummary(_ links: [RazerDevices.LinkToTest]) -> String {
-        guard !links.isEmpty else { return "Verified on this connection." }
+        guard !links.isEmpty else { return "当前连接方式已经验证。" }
         let names = links.map { link -> String in
             switch link.connection {
-            case .wired: return "its cable"
-            case .wirelessDongle: return "its dongle"
-            case .bluetooth: return "Bluetooth"
+            case .wired: return "有线连接"
+            case .wirelessDongle: return "无线接收器"
+            case .bluetooth: return "蓝牙"
             }
         }
-        let joined = names.count < 2 ? names.joined() : names.dropLast().joined(separator: ", ") + " and " + names.last!
-        return "Verified on this connection. If your mouse also uses \(joined), a test there helps."
+        let joined = names.count < 2 ? names.joined() : names.dropLast().joined(separator: ", ") + "和" + names.last!
+        return "当前连接已验证。若鼠标也支持\(joined)，请协助测试。"
     }
 
     private var otherLinksBody: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("MacRazer fully supports this mouse over \(connectionPhrase). Other ways it connects show up to MacRazer as a different mouse, so each needs its own test.")
+            Text("已完全支持此鼠标的\(connectionPhrase)。其他连接方式会被识别为独立设备，需要分别测试。")
                 .font(.system(size: 13))
                 .fixedSize(horizontal: false, vertical: true)
             linkCards
@@ -207,7 +208,7 @@ struct SupportPromptView: View {
     /// Partly supported here, but what's missing needs another link's test.
     private var elsewhereBody: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Over \(connectionPhrase) MacRazer can't check \(DeviceTestView.list(ask.elsewhere).lowercased()) yet. Other ways it connects show up to MacRazer as a different mouse, so each needs its own test.")
+            Text("使用\(connectionPhrase)时无法检查 \(DeviceTestView.list(ask.elsewhere))。请分别测试其他连接方式。")
                 .font(.system(size: 13))
                 .fixedSize(horizontal: false, vertical: true)
             linkCards
@@ -217,10 +218,10 @@ struct SupportPromptView: View {
     private func partlyBody(works: [RazerFeature], missing: [RazerFeature]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("MacRazer already supports part of this mouse. A short test checks only what's missing.")
+                Text("此鼠标已获部分支持，测试仅检查尚未验证的功能。")
                 VStack(alignment: .leading, spacing: 4) {
-                    labelled("Already works", DeviceTestView.list(works), color: .razerGreenText)
-                    labelled("Still needs testing", DeviceTestView.list(missing), color: .batteryMid)
+                    labelled("已支持", DeviceTestView.list(works), color: .razerGreenText)
+                    labelled("待测试", DeviceTestView.list(missing), color: .batteryMid)
                 }
             }
             .font(.system(size: 13))
@@ -228,7 +229,7 @@ struct SupportPromptView: View {
             linkCards
             VStack(alignment: .leading, spacing: 8) {
                 point("clock", "About a minute. You click a few buttons when asked.")
-                point("eye", "You see the full report before anything is sent.")
+                point("eye", "发送前可以查看完整报告。")
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -261,13 +262,13 @@ struct SupportPromptView: View {
         .font(.system(size: 12))
     }
 
-    /// "the 2.4 GHz dongle", "its cable", "Bluetooth".
+    /// "2.4 GHz 接收器", "有线连接", "蓝牙".
     private var connectionPhrase: String {
         switch RazerDevices.connection(pid: mouse.pid) {
-        case .wired?: return "its cable"
-        case .wirelessDongle?: return "the 2.4 GHz dongle"
-        case .bluetooth?: return "Bluetooth"
-        case nil: return "this connection"
+        case .wired?: return "有线连接"
+        case .wirelessDongle?: return "2.4 GHz 接收器"
+        case .bluetooth?: return "蓝牙"
+        case nil: return "当前连接方式"
         }
     }
 
@@ -304,16 +305,16 @@ struct SupportPromptView: View {
     private var readyBody: some View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("MacRazer doesn't fully support this mouse yet. Some controls may work, others are a best guess.")
-                Text("A short test checks what it can do and sends the results to us, so the next release can support it properly.")
+                Text("MacBasilisk V3X 尚未完全支持此鼠标，部分功能可能无法正常使用。")
+                Text("简短测试可确认鼠标支持的功能。提交测试结果有助于改进后续版本。")
                     .foregroundStyle(.secondary)
             }
             .font(.system(size: 13))
             .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: 8) {
-                point("clock", "About 2 minutes. You click a few buttons when asked.")
-                point("checkmark.shield", "Only mouse details. No personal data, nothing typed.")
-                point("eye", "You see the full report before anything is sent.")
+                point("clock", "约需 2 分钟，按提示点击几个按键即可。")
+                point("checkmark.shield", "仅包含鼠标信息，不含个人资料或输入内容。")
+                point("eye", "发送前可以查看完整报告。")
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -323,13 +324,13 @@ struct SupportPromptView: View {
 
     private var needsAccessBody: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("MacRazer can't control this mouse yet. A short test tells us what it needs, and it starts with one permission.")
+            Text("暂时无法控制此鼠标。请先授权，再运行简短测试。")
                 .font(.system(size: 13))
                 .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 8) {
-                step(1, "Allow Input Monitoring", "Needed to talk to the mouse. System Settings opens for you.",
+                step(1, "允许输入监控", "与鼠标通信需要此权限。系统设置将自动打开。",
                      current: true)
-                step(2, "Run the test", "About 2 minutes. You review the report before sending.", current: false)
+                step(2, "开始测试", "约需 2 分钟。发送前可查看报告。", current: false)
             }
         }
     }
@@ -410,7 +411,7 @@ final class SupportPromptWindowController: NSObject, AppWindowPresenter, NSWindo
             }))
         controller.sizingOptions = [.preferredContentSize]
         let w = NSWindow(contentViewController: controller)
-        w.title = checkup ? "Mouse Check-up" : retest ? "Test Your Mouse Again" : "Help Support This Mouse"
+        w.title = checkup ? "鼠标检查" : retest ? "重新测试鼠标" : "协助适配此鼠标"
         w.styleMask = [.titled, .closable]
         w.isReleasedWhenClosed = false
         AppearanceSettings.shared.track(w)

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import XCTest
@@ -75,13 +76,13 @@ final class SupportPromptPolicyTests: XCTestCase {
 @MainActor
 final class SupportPromptWordingTests: XCTestCase {
     func testCardText() {
-        XCTAssertEqual(SupportPromptView.cardText(pid: 0xFFFE).title, "Help us support this mouse")
+        XCTAssertEqual(SupportPromptView.cardText(pid: 0xFFFE).title, "协助适配此鼠标")
         let partly = SupportPromptView.cardText(pid: 0x0034)
-        XCTAssertEqual(partly.title, "Help finish support for this mouse")
-        XCTAssertTrue(partly.detail.hasPrefix("Lighting still needs testing"), partly.detail)
+        XCTAssertEqual(partly.title, "协助完善此鼠标的支持")
+        XCTAssertTrue(partly.detail.hasPrefix("待测试：灯光"), partly.detail)
         let links = SupportPromptView.cardText(pid: 0x00C3)
-        XCTAssertEqual(links.title, "Test its other connection")
-        XCTAssertTrue(links.detail.contains("its cable"), links.detail)
+        XCTAssertEqual(links.title, "测试另一种连接方式")
+        XCTAssertTrue(links.detail.contains("有线连接"), links.detail)
     }
 
     /// On Bluetooth the test's checks set DPI and lighting, so a Bluetooth row missing only
@@ -90,8 +91,8 @@ final class SupportPromptWordingTests: XCTestCase {
         XCTAssertTrue(RazerDevices.needsReport(pid: 0x00CE), "the 35K's DPI and lighting over Bluetooth")
         let card = SupportPromptView.card(pid: 0x00CE)
         XCTAssertFalse(card.otherLinksOnly, "the Bluetooth test can confirm them")
-        XCTAssertEqual(card.title, "Help finish support for this mouse")
-        XCTAssertTrue(card.detail.hasPrefix("DPI, Lighting still need testing"), card.detail)
+        XCTAssertEqual(card.title, "协助完善此鼠标的支持")
+        XCTAssertTrue(card.detail.hasPrefix("待测试：DPI、灯光"), card.detail)
         XCTAssertFalse(SupportPromptView.card(pid: 0x00EA).otherLinksOnly, "a USB row still runs its own test")
     }
 
@@ -106,11 +107,11 @@ final class SupportPromptWordingTests: XCTestCase {
     }
 
     func testLinkSummaryNamesEveryLink() {
-        XCTAssertEqual(SupportPromptView.linkSummary([]), "Verified on this connection.")
+        XCTAssertEqual(SupportPromptView.linkSummary([]), "当前连接方式已经验证。")
         typealias Link = RazerDevices.LinkToTest
         XCTAssertEqual(SupportPromptView.linkSummary([Link(connection: .wired, missing: nil),
                                                       Link(connection: .bluetooth, missing: [.dpi])]),
-                       "Verified on this connection. If your mouse also uses its cable and Bluetooth, a test there helps.")
+                       "当前连接已验证。若鼠标也支持有线连接和蓝牙，请协助测试。")
     }
 }
 
@@ -431,9 +432,9 @@ final class SupportPromptRetestTests: XCTestCase {
 
     func testCardWording() {
         let card = SupportPromptView.card(pid: unknown, retest: true, version: "0.12.0")
-        XCTAssertEqual(card.title, "Test your mouse again")
+        XCTAssertEqual(card.title, "重新测试鼠标")
         XCTAssertTrue(card.detail.contains("0.12.0"))
-        XCTAssertEqual(SupportPromptView.card(pid: unknown).title, "Help us support this mouse")
+        XCTAssertEqual(SupportPromptView.card(pid: unknown).title, "协助适配此鼠标")
         XCTAssertTrue(SupportPromptView.retestLead(version: "0.12.0").contains("0.12.0"))
         for text in [card.title, card.detail, SupportPromptView.retestLead(version: "0.12.0")] {
             XCTAssertFalse(text.contains("\u{2014}"), "no em dashes")

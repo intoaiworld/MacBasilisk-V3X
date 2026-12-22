@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import Foundation
@@ -87,7 +88,7 @@ enum UpdateInstaller {
     /// admin users; a standard user (or an app sitting in someone else's home) isn't, and is
     /// better sent to the DMG up front than failed halfway through.
     static var canInstallInPlace: Bool {
-        guard let target = installTarget else { return false }
+        guard Bundle.main.object(forInfoDictionaryKey: "MacBasiliskCustomBuild") as? Bool != true, let target = installTarget else { return false }
         let fm = FileManager.default
         return fm.isWritableFile(atPath: target.path)
             && fm.isWritableFile(atPath: target.deletingLastPathComponent().path)

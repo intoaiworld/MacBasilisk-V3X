@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import AppKit
@@ -542,7 +543,7 @@ final class UpdateChecker: ObservableObject {
         let dir = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent("MacRazerUpdate-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let destination = dir.appendingPathComponent("MacRazer.dmg")
+        let destination = dir.appendingPathComponent("MacBasilisk-V3X.dmg")
         let download: (URL) async throws -> URL = { [weak self] url in
             try await ProgressDownload(destination: destination) { fraction in
                 Task { @MainActor in

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import AppKit
@@ -28,7 +29,7 @@ final class AboutWindowController: AppWindowPresenter {
             let controller = WindowHostingController(rootView: root)
             controller.sizingOptions = [.preferredContentSize]
             let w = NSWindow(contentViewController: controller)
-            w.title = "About MacRazer"
+            w.title = "关于 MacBasilisk V3X"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             // Themed like the popover per Settings › Appearance, kept up to date when it changes.

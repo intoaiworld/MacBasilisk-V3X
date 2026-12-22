@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import Foundation
@@ -10,7 +11,7 @@ import Foundation
 ///
 /// One defaults key, read once at launch, so relaunch after changing it.
 ///
-///     defaults write com.macrazer.menubar gestureDebugLog -bool true
+///     defaults write io.github.liuru96.macbasilisk-v3x gestureDebugLog -bool true
 ///
 /// turns the trace on. It records button and F20 timing and pointer deltas from the event tap;
 /// the mouse's own HID input reports other than pointer movement (`GestureDebugHIDWatch`,
@@ -37,7 +38,7 @@ import Foundation
 ///
 /// To turn it off:
 ///
-///     defaults delete com.macrazer.menubar gestureDebugLog
+///     defaults delete io.github.liuru96.macbasilisk-v3x gestureDebugLog
 ///
 /// then relaunch.
 enum GestureDebugLog {
@@ -50,7 +51,7 @@ enum GestureDebugLog {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var handle: FileHandle? = {
         let dir = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/Logs/MacRazer", isDirectory: true)
+            .appendingPathComponent("Library/Logs/MacBasilisk V3X", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let url = dir.appendingPathComponent("gesture.log")
         if !FileManager.default.fileExists(atPath: url.path) {

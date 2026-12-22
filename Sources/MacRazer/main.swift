@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import Foundation
@@ -18,7 +19,7 @@ import MacRazerHoliday
 let args = Array(CommandLine.arguments.dropFirst())
 
 // No arguments → launch the menu bar app. Subcommands → run the CLI diagnostics below.
-if args.isEmpty {
+if args.isEmpty || args == ["--show-controls"] {
     // First, so an exception during launch is noted too. Only for a crash report, so not in a
     // build that can't send one, or once the person has said not to ask.
     if CrashReporting.isAvailable, CrashLogScanner().isOffering { ExceptionNotes().start() }
@@ -348,6 +349,7 @@ case "render-ui":
     let path = outputPath(args.dropFirst(), default: "ui-preview.png")
     let controller = MouseController()
     controller.loadPreviewState()
+    if args.contains("basilisk") { controller.loadBasiliskPreview() }
     if args.contains("offline") { controller.setPreviewOffline() }
     if args.contains("held") { controller.setPreviewHeldByAnotherApp() }
     if args.contains("held-at-launch") { controller.setPreviewHeldAtLaunch() }
@@ -695,7 +697,11 @@ case "render-remap":
     // `gesture`: the window with the gesture editor open on a gesture button.
     // `tip`: the window with the one tip note, after the first mapping that works.
     // `naga`: the window for a Naga Trinity, with the note on its number key side plates.
-    if args.contains("tip") {
+    if args.contains("basilisk") {
+        let mouse = MouseController()
+        mouse.loadBasiliskPreview()
+        writeHostedPNG(RemapView(remapper:r,controller:mouse),look:renderLook(args),to:path)
+    } else if args.contains("tip") {
         writeHostedPNG(RemapView(remapper: r, previewTipNote: true), look: renderLook(args), to: path)
     } else if args.contains("gesture") {
         writeHostedPNG(RemapView(remapper: r, previewGestureEditor: 5), look: renderLook(args), to: path)
@@ -734,7 +740,7 @@ case "icon":
     // what ships there.
     guard MenuBarIcon.writePreview(to: path, size: size, razerCutout: !iconArgs.contains("nologo"),
                                    charging: iconArgs.contains("charging"),
-                                   lightMenuBar: iconArgs.contains("light")) else {
+                                   lightMenuBar: iconArgs.contains("light"), basiliskPreview: iconArgs.contains("basilisk")) else {
         status("Render failed")
         exit(1)
     }

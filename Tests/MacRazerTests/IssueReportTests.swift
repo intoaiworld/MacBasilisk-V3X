@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import XCTest
@@ -127,9 +128,9 @@ final class IssueReportTests: XCTestCase {
 
     func testEveryFailureOffersTheContactAddress() {
         for outcome in [DeviceReportSender.Outcome.tooMany, .refused, .unavailable] {
-            XCTAssertTrue(DeviceTestView.sendFailure(outcome).contains("Copy and email the report to contact@macrazer.com"))
-            XCTAssertTrue(DeviceTestView.sendFailure(outcome, emailHint: "email us at contact@macrazer.com")
-                .hasSuffix("or email us at contact@macrazer.com."))
+            XCTAssertTrue(DeviceTestView.sendFailure(outcome).contains("Copy and review the report before posting to https://github.com/liuru96/MacBasilisk-V3X/issues"))
+            XCTAssertTrue(DeviceTestView.sendFailure(outcome, emailHint: "report at https://github.com/liuru96/MacBasilisk-V3X/issues")
+                .hasSuffix("or report at https://github.com/liuru96/MacBasilisk-V3X/issues."))
         }
         XCTAssertTrue(DeviceTestView.sendFailure(.unavailable).contains("internet connection"))
         XCTAssertTrue(DeviceTestView.sendFailure(.tooMany).contains("too many from here today"))
@@ -143,7 +144,7 @@ final class IssueReportTests: XCTestCase {
         let url = m.mailInstead
         XCTAssertEqual(url.scheme, "mailto")
         let components = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
-        XCTAssertEqual(components.path, "contact@macrazer.com")
+        XCTAssertEqual(components.path, "")
         let query = Dictionary(uniqueKeysWithValues: (components.queryItems ?? []).map { ($0.name, $0.value ?? "") })
         XCTAssertEqual(query["subject"], "MacRazer issue: It crashes & burns")
         XCTAssertTrue(query["body"]?.hasPrefix("It crashes & burns\nafter sleep\n\nMacRazer 0.8.0 on macOS 26.1") == true)

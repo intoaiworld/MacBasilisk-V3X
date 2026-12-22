@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import AppKit
@@ -6,6 +7,56 @@ import AppKit
 /// Draws the app's mouse marks. (The silhouette-per-model mapping lives in
 /// `RazerDevices` — the registry — so adding a mouse doesn't touch drawing code.)
 enum MenuBarIcon {
+    // Basilisk V3 X, top view. Keep the thumb shelf and angled shell seam
+    // distinct at 21 pt without adding texture or branding at this scale.
+    static func basilisk(size: CGFloat = 21, ink: NSColor = .black) -> NSImage {
+        let image = NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
+            guard let c = NSGraphicsContext.current?.cgContext else { return false }
+            c.saveGState()
+            defer { c.restoreGState() }
+            c.translateBy(x: rect.minX, y: rect.maxY)
+            c.scaleBy(x: rect.width / 21, y: -rect.height / 21)
+            c.setStrokeColor(ink.cgColor)
+            c.setFillColor(ink.cgColor)
+            c.setLineJoin(.round)
+            c.setLineCap(.round)
+            c.setLineWidth(1.32)
+            func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
+            c.move(to: p(5.5, 8))
+            c.addCurve(to: p(6.65, 3.45), control1: p(5.65, 5.3), control2: p(5.8, 4.15))
+            c.addLine(to: p(9.55, 1.3))
+            c.addLine(to: p(9.6, 2))
+            c.addLine(to: p(12.9, 2))
+            c.addLine(to: p(13, 1))
+            c.addLine(to: p(16.25, 3.1))
+            c.addCurve(to: p(17.7, 13.6), control1: p(17.5, 4.15), control2: p(17.7, 10.1))
+            c.addCurve(to: p(11.25, 20), control1: p(17.7, 17.6), control2: p(15, 20))
+            c.addCurve(to: p(6, 17.65), control1: p(9.1, 20), control2: p(7.5, 19.1))
+            c.addLine(to: p(3.55, 14.65))
+            c.addQuadCurve(to: p(3, 13), control: p(3, 14))
+            c.addLine(to: p(3.18, 10.65))
+            c.addQuadCurve(to: p(5.5, 8), control: p(3.3, 9.35))
+            c.closePath()
+            c.strokePath()
+            c.setLineWidth(1.08)
+            c.move(to: p(5.5, 8))
+            c.addCurve(to: p(6.7, 18.3), control1: p(5.25, 13), control2: p(7.85, 15.3))
+            c.move(to: p(5.87, 12.2))
+            c.addLine(to: p(11.25, 10.35))
+            c.addLine(to: p(17.28, 6.9))
+            c.move(to: p(11.25, 10.35))
+            c.addLine(to: p(11.25, 8.15))
+            c.strokePath()
+            c.addPath(CGPath(roundedRect: CGRect(x: 10.32, y: 3.55, width: 1.86, height: 3.45),
+                             cornerWidth: 0.93, cornerHeight: 0.93, transform: nil))
+            c.fillPath()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
+
 
     /// Razer yellow-green is the brand's; this is a battery-charging yellow, picked to read
     /// against a menu bar rather than to match the logo. Two of them, because one doesn't
@@ -224,13 +275,13 @@ enum MenuBarIcon {
     @discardableResult
     static func writePreview(to path: String, size: CGFloat, silhouette: RazerMouseSilhouette = .cobra,
                              razerCutout: Bool = true, charging: Bool = false,
-                             lightMenuBar: Bool = false) -> Bool {
+                             lightMenuBar: Bool = false, basiliskPreview: Bool = false) -> Bool {
         // Charging previews reproduce a real menu-bar pairing — body and bolt colour both
         // depend on it, and the light one is the harder of the two to get right (yellow on
         // white). They use the shipping dynamic colours, drawn under that menu bar's
         // appearance below, so the preview can't disagree with the menu bar. Non-charging
         // keeps the brand green: it's a shape check, not a colour one.
-        let image = drawMouse(size: size, razerCutout: razerCutout, silhouette: silhouette,
+        let image = basiliskPreview ? basilisk(size: size, ink: lightMenuBar ? .black : .white) : drawMouse(size: size, razerCutout: razerCutout, silhouette: silhouette,
                               color: charging ? chargingBody
                                   : NSColor(red: 0x44/255, green: 0xD6/255, blue: 0x2C/255, alpha: 1),
                               charging: charging,

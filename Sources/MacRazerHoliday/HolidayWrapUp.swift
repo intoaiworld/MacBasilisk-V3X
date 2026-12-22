@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import AppKit
@@ -95,7 +96,7 @@ public final class HolidayWrapUp: ObservableObject {
     private var base: URL?
     private var send: Send?
     private(set) var appVersion = ""
-    public private(set) var contactEmail = "contact@macrazer.com"
+    public private(set) var contactEmail = ""
     public private(set) var tipURL: URL?
 
     init(holiday: Holiday, game: HolidayGame, leaderboard: HolidayLeaderboard) {
@@ -313,7 +314,7 @@ public final class HolidayWrapUp: ObservableObject {
         }
         var parts = URLComponents()
         parts.scheme = "mailto"
-        parts.path = contactEmail
+        parts.path = contactEmail.contains("@") ? contactEmail : ""
         parts.queryItems = [URLQueryItem(name: "subject", value: "Holiday feedback"),
                             URLQueryItem(name: "body", value: lines.joined(separator: "\n"))]
         return parts.url

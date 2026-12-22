@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import SwiftUI
@@ -20,11 +21,20 @@ public struct HolidayHeadline: View {
     @ObservedObject private var holiday = Holiday.shared
     public init() {}
 
+    private static func headline(_ text: String) -> String {
+        if text.hasSuffix("until Christmas") { return "距圣诞节还有 \(text.prefix(while: { $0.isNumber })) 天" }
+        if text.hasPrefix("The holidays end in") { return "节日还有 \(text.filter(\.isNumber)) 天结束" }
+        return ["Christmas Eve. Presents arrive tomorrow": "平安夜快乐，明天就有礼物了",
+                "Merry Christmas": "圣诞快乐", "Season's greetings": "节日快乐",
+                "Happy New Year": "新年快乐", "Decorations come down after Jan 6": "1 月 6 日后关闭装饰",
+                "The holidays end tonight": "节日今晚结束"][text] ?? text
+    }
+
     public var body: some View {
         if holiday.isFestive, let text = holiday.headline {
             HStack(spacing: 5) {
                 Image(systemName: symbol).font(.system(size: 10, weight: .semibold))
-                Text(text).font(.system(size: 11, weight: .medium))
+                Text(Self.headline(text)).font(.system(size: 11, weight: .medium))
             }
             .foregroundStyle(holiday.phase == .newYearsDay ? HolidayColor.bronze : HolidayColor.red)
             .padding(.horizontal, 4)
@@ -67,15 +77,15 @@ public struct HolidayNotice: View {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "gift").font(.system(size: 17)).foregroundStyle(HolidayColor.deepRed)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Your mouse got festive").font(.system(size: 12.5, weight: .semibold))
+                    Text("节日装饰已开启").font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(HolidayColor.wine)
-                    Text("Holiday decorations are on until Jan 6. Keep them, or go back to your \(themeName) theme. You can switch any time in Settings.")
+                    Text("装饰会保留到 1 月 6 日。你可以随时在设置中切回“\(themeName)”主题。")
                         .font(.system(size: 11)).foregroundStyle(HolidayColor.deepRed)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
-                        Button("Keep it") { holiday.keep() }
+                        Button("保留装饰") { holiday.keep() }
                             .buttonStyle(HolidayPillButton(filled: true))
-                        Button("Turn off decorations") { holiday.turnOffFromBanner() }
+                        Button("关闭装饰") { holiday.turnOffFromBanner() }
                             .buttonStyle(HolidayPillButton(filled: false))
                     }
                     .padding(.top, 5)
@@ -89,9 +99,9 @@ public struct HolidayNotice: View {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: "shippingbox").font(.system(size: 16)).foregroundStyle(HolidayColor.deepRed)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Last day of the holidays").font(.system(size: 12.5, weight: .semibold))
+                    Text("节日最后一天").font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(HolidayColor.wine)
-                    Text("Decorations come down tonight and come back next December. Your \(themeName) theme returns tomorrow.")
+                    Text("装饰今晚结束，明天恢复“\(themeName)”主题，明年 12 月再见。")
                         .font(.system(size: 11)).foregroundStyle(HolidayColor.deepRed)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -166,17 +176,17 @@ public struct HolidayScoreLine: View {
         VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 8) {
                 HolidayCastFaces(size: 22)
-                Text("Catch Santa").font(.system(size: 12, weight: .semibold)).foregroundStyle(HolidayColor.red)
+                Text("抓住圣诞老人").font(.system(size: 12, weight: .semibold)).foregroundStyle(HolidayColor.red)
             }
-            Text("Santa and Rudolph peek out from these cards. Elves and Little Krampus hide in Settings. "
-                 + "Click one before it ducks away.")
+            Text("圣诞老人和驯鹿会从卡片中探头，精灵和小恶魔藏在设置里。"
+                 + "在他们躲起来之前点击他们。")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if showsLink {
                 Button { onLeaderboard?() } label: {
                     HStack(spacing: 5) {
                         Image(systemName: "trophy.fill").font(.system(size: 10)).foregroundStyle(HolidayColor.gold)
-                        Text("See the Santa leaderboard").font(.system(size: 11, weight: .semibold))
+                        Text("查看圣诞排行榜").font(.system(size: 11, weight: .semibold))
                         Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
                             .foregroundStyle(.secondary)
                     }
@@ -184,7 +194,7 @@ public struct HolidayScoreLine: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("See the Santa leaderboard")
+                .accessibilityLabel("查看圣诞排行榜")
             }
         }
         .padding(10)
@@ -204,9 +214,9 @@ public struct HolidayScoreLine: View {
             HStack(alignment: .top, spacing: 10) {
                 HolidayCharacterArt(character: .santa).frame(width: 26, height: 26).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Nice catch!").font(.system(size: 12.5, weight: .semibold))
+                    Text("抓到了！").font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(HolidayColor.wine)
-                    Text("Join the Santa leaderboard and see how you do against everyone else.")
+                    Text("加入圣诞排行榜，看看自己的排名。")
                         .font(.system(size: 11)).foregroundStyle(HolidayColor.deepRed)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
@@ -230,9 +240,9 @@ public struct HolidayScoreLine: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Image(systemName: "hand.raised").font(.system(size: 10.5, weight: .semibold))
-                Text("Score \(game.score)").font(.system(size: 11.5, weight: .semibold))
+                Text("得分 \(game.score)").font(.system(size: 11.5, weight: .semibold))
                 Spacer(minLength: 4)
-                Text("Level \(game.level + 1) of \(HolidayGameRules.levelThresholds.count)")
+                Text("等级 \(game.level + 1) / \(HolidayGameRules.levelThresholds.count)")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
             }
             .foregroundStyle(HolidayColor.red)
@@ -253,7 +263,7 @@ public struct HolidayScoreLine: View {
         Button { onLeaderboard?() } label: {
             HStack(spacing: 5) {
                 Image(systemName: "trophy.fill").font(.system(size: 10)).foregroundStyle(HolidayColor.gold)
-                Text(leaderboard.joined ? "Leaderboard" : "Join the Santa leaderboard")
+                Text(leaderboard.joined ? "排行榜" : "加入圣诞排行榜")
                     .font(.system(size: 11, weight: .semibold))
                 Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(.secondary)
@@ -263,7 +273,7 @@ public struct HolidayScoreLine: View {
         }
         .buttonStyle(.plain)
         .padding(.top, 2)
-        .accessibilityLabel(leaderboard.joined ? "Santa leaderboard" : "Join the Santa leaderboard")
+        .accessibilityLabel(leaderboard.joined ? "Santa leaderboard" : "加入圣诞排行榜")
     }
 
     /// Every character caught so far, Settings' ones included, so the parts add up to the score.
@@ -299,8 +309,8 @@ public struct HolidaySettingsRow: View {
                     HStack(spacing: 8) {
                         HolidayTreeIcon(star: holiday.phase?.hasStar ?? false).frame(width: 16, height: 16)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text("Holiday decorations").font(.system(size: 13))
-                            Text("Dec 1 to Jan 6. Your theme stays the same underneath.")
+                            Text("节日装饰").font(.system(size: 13))
+                            Text("12 月 1 日至 1 月 6 日开启，不影响原有主题。")
                                 .font(.system(size: 11)).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 8)
@@ -316,8 +326,8 @@ public struct HolidaySettingsRow: View {
                             Image(systemName: "gift").font(.system(size: 12)).foregroundStyle(HolidayColor.red)
                                 .frame(width: 16, height: 16)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text("Presents under the tree").font(.system(size: 13))
-                                Text("In the popover from Dec 24, until the presents are used.")
+                                Text("树下的礼物").font(.system(size: 13))
+                                Text("12 月 24 日起在面板显示，直到礼物用完。")
                                     .font(.system(size: 11)).foregroundStyle(.secondary)
                             }
                             Spacer(minLength: 8)
@@ -329,7 +339,7 @@ public struct HolidaySettingsRow: View {
                     .padding(.top, 4)
                 }
                 if game.score > 0 {
-                    Text("Score \(game.score) · Level \(game.level + 1) of \(HolidayGameRules.levelThresholds.count)")
+                    Text("得分 \(game.score) · 等级 \(game.level + 1) / \(HolidayGameRules.levelThresholds.count)")
                         .font(.system(size: 11)).foregroundStyle(HolidayColor.red)
                         .padding(.leading, 24)
                 }

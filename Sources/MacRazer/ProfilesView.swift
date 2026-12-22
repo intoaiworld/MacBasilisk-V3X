@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import SwiftUI
@@ -29,25 +30,25 @@ struct ProfilesView: View {
                     }
                 }
                 if !controller.connected {
-                    Text("Mouse offline. You can rename or delete profiles, but not apply them.")
+                    Text("鼠标离线。可以重命名或删除配置，暂时无法应用。")
                         .font(.system(size: 10.5)).foregroundStyle(.secondary)
                 } else if controller.profileApplyFailed {
-                    Text("Couldn't apply that. The mouse isn't responding.")
+                    Text("鼠标无响应，无法应用设置。")
                         .font(.system(size: 10.5)).foregroundStyle(Color.batteryLow)
                 }
             }
         }
         .padding(18)
         .frame(width: width)
-        .confirmationDialog("Delete this profile?", isPresented: Binding(
+        .confirmationDialog("删除此配置？", isPresented: Binding(
             get: { pendingDeleteID != nil },
             set: { if !$0 { pendingDeleteID = nil } }
         ), titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
+            Button("删除", role: .destructive) {
                 if let id = pendingDeleteID { controller.deleteProfile(id) }
                 pendingDeleteID = nil
             }
-            Button("Cancel", role: .cancel) { pendingDeleteID = nil }
+            Button("取消", role: .cancel) { pendingDeleteID = nil }
         }
     }
 
@@ -56,8 +57,8 @@ struct ProfilesView: View {
             // Esc cancels an in-progress rename (the field's onExitCommand), not the page.
             if let onBack { BackButton(action: onBack, escapes: renamingID == nil) }
             VStack(alignment: .leading, spacing: 2) {
-                Text("Profiles").font(.system(size: 16, weight: .semibold))
-                Text("Saved DPI, lighting and button setups you can switch between.")
+                Text("配置方案").font(.system(size: 16, weight: .semibold))
+                Text("保存并切换 DPI、灯光和按键设置。")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -66,8 +67,8 @@ struct ProfilesView: View {
 
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("No profiles yet").font(.system(size: 12, weight: .medium))
-            Text("Use the + button on the main page to save your current setup as a profile.")
+            Text("暂无配置").font(.system(size: 12, weight: .medium))
+            Text("点击主面板上的“+”保存当前设置。")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -91,7 +92,7 @@ struct ProfilesView: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 if renaming {
-                    TextField("Name", text: $renameText, onCommit: {
+                    TextField("名称", text: $renameText, onCommit: {
                         controller.renameProfile(profile.id, to: renameText)
                         renamingID = nil
                     })
@@ -133,6 +134,6 @@ struct ProfilesView: View {
             guard controller.connected, !renaming else { return }
             controller.applyProfile(profile, remapper: remapper)
         }
-        .help(active ? "Active" : (controller.connected ? "Apply this profile" : "Mouse offline"))
+        .help(active ? "使用中" : (controller.connected ? "应用此配置" : "鼠标离线"))
     }
 }

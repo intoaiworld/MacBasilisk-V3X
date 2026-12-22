@@ -1,4 +1,9 @@
+<!-- Modified for MacBasilisk V3X by liuru96 on 2026-12-22. -->
 # Notices & Attribution
+
+## MacBasilisk V3X · 2026-12-22
+
+Modified by liuru96 for this independent fork of [SorcRR/MacRazer](https://github.com/SorcRR/MacRazer) at upstream commit `900cfcfa18278ee03a3a8b0772fed639c331f308`. Changes include Simplified Chinese UI, a Basilisk dashboard, button diagrams, menu bar artwork, independent packaging, storage and release links. The diagrams use AppKit drawing commands. No product photographs are included in the app. The original credits and license follow.
 
 ## Trademark / unofficial status
 This is an **independent, community project. It is not affiliated with, authorized by, or

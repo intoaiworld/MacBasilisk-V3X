@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import SwiftUI
@@ -26,21 +27,21 @@ struct IssueReportView: View {
 
     private var form: some View {
         VStack(alignment: .leading, spacing: 10) {
-            reportTitle("What's going wrong?")
+            reportTitle("遇到了什么问题？")
             reportNote(model.canSend
-                 ? "Send emails this to the maintainer. Nothing leaves your Mac until you press it."
-                 : "Open a GitHub issue to tell the maintainer. Nothing leaves your Mac until you do.")
+                 ? "点击“发送”后才会通过邮件将内容发给维护者。"
+                 : "在 GitHub 上提交问题后，维护者才能看到内容。")
             inputs
                 // The report was built when Send was pressed; an edit now wouldn't go with it.
                 .disabled(model.sendState == .sending)
             if model.issueNeedsPaste {
-                reportNote("Your description is on your clipboard. Paste it into the issue before you submit it.")
+                reportNote("描述已复制，请在提交前粘贴到问题中。")
             }
             switch model.sendState {
-            case .sending: reportRunning("Sending…")
+            case .sending: reportRunning("正在发送…")
             case .failed(let outcome):
                 // The email starts with what they wrote, so nothing has to be typed again.
-                reportSendFailure(DeviceTestView.sendFailure(outcome, emailHint: "email us at \(ProjectLinks.contactEmail)"),
+                reportSendFailure(DeviceTestView.sendFailure(outcome, emailHint: "删除个人信息后提交至 \(ProjectLinks.contactEmail)"),
                                   mail: model.mailInstead)
             case .idle, .sent: EmptyView()
             }
@@ -52,7 +53,7 @@ struct IssueReportView: View {
             VStack(alignment: .trailing, spacing: 2) {
                 TextEditor(text: Binding(get: { model.description },
                                          set: { model.description = String($0.prefix(DeviceReportOutput.maxComment)) }))
-                    .editorBox(placeholder: "Describe what happened and what you expected",
+                    .editorBox(placeholder: "请描述实际情况和预期结果",
                                isEmpty: model.description.isEmpty, height: 110)
                 // Verbatim: a localized number would print 2000 as "2.000" in some regions.
                 Text(verbatim: "\(model.description.count) / \(DeviceReportOutput.maxComment)")
@@ -60,24 +61,24 @@ struct IssueReportView: View {
             }
             // Only Send carries the name and email, so without the Worker they'd go nowhere.
             if model.canSend {
-                TextField("Your name (optional)", text: Binding(
+                TextField("姓名（可选）", text: Binding(
                     get: { model.name },
                     set: { model.name = String($0.prefix(IssueReportOutput.maxName)) }))
                     .inputBox()
                 VStack(alignment: .leading, spacing: 6) {
-                    TextField("Your email, if you'd like a reply (optional)", text: $model.replyEmail)
+                    TextField("如需回复，请填写邮箱（可选）", text: $model.replyEmail)
                         .inputBox()
                     if let problem = model.emailProblem {
                         reportWarning(problem)
                     } else {
                         // The GitHub issue is public, so it leaves both out.
-                        Text("Only Send includes your name and email, and only the maintainer sees them.")
+                        Text("只有点击“发送”才会附上姓名和邮箱，仅维护者可见。")
                             .font(.system(size: 10)).foregroundStyle(.secondary)
                     }
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
-                Toggle("Include app and mouse details", isOn: $model.includeDetails)
+                Toggle("附上应用和鼠标信息", isOn: $model.includeDetails)
                     .toggleStyle(.checkbox).font(.system(size: 12))
                 if model.includeDetails {
                     Text(IssueReportOutput.detailLines(model.details).joined(separator: "\n"))
@@ -94,11 +95,11 @@ struct IssueReportView: View {
 
     private var sent: some View {
         VStack(alignment: .leading, spacing: 10) {
-            reportTitle("Thank you")
+            reportTitle("感谢反馈")
             card {
                 // The address that went, not whatever the field holds now.
-                Text(model.sentReplyEmail.map { "Your report is on its way to the maintainer, who can reply to \($0)." }
-                     ?? "Your report is on its way to the maintainer.")
+                Text(model.sentReplyEmail.map { "报告已发给维护者，可通过 \($0) 回复你。" }
+                     ?? "报告已发给维护者。")
                     .font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
             }
             // Only once it's sent: the person has just helped, and the ask is the footer's
@@ -114,7 +115,7 @@ struct IssueReportView: View {
             if model.sendState == .sent {
                 Link(destination: ProjectLinks.tip) {
                     Label {
-                        Text("Leave a tip")
+                        Text("赞赏原作者 SorcRR")
                     } icon: {
                         // Multicolor: a bordered button tints a plain symbol with its label color.
                         Image(systemName: "heart.fill").symbolRenderingMode(.multicolor)
@@ -122,18 +123,18 @@ struct IssueReportView: View {
                     }
                 }
                 .buttonStyle(.bordered)
-                .help("Opens MacRazer's Ko-fi page in your browser")
+                .help("在浏览器中打开 Ko-fi 页面")
                 Spacer()
-                Button("Done", action: onClose).keyboardShortcut(.defaultAction).buttonStyle(RazerProminentButtonStyle())
+                Button("完成", action: onClose).keyboardShortcut(.defaultAction).buttonStyle(RazerProminentButtonStyle())
             } else {
-                Button("Open GitHub issue") { model.openGitHubIssue() }
+                Button("在 GitHub 提交问题") { model.openGitHubIssue() }
                     .disabled(!model.hasDescription)
                 Spacer()
-                Button("Cancel", action: onClose).keyboardShortcut(.cancelAction)
+                Button("取消", action: onClose).keyboardShortcut(.cancelAction)
                 // No Return shortcut: Return in the name or email field would send the report
                 // before it's finished, and it can't be sent twice.
                 if model.canSend {
-                    Button("Send") { Task { await model.send() } }
+                    Button("发送") { Task { await model.send() } }
                         .buttonStyle(RazerProminentButtonStyle())
                         .disabled(model.sendDisabled)
                 }

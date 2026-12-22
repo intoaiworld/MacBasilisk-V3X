@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import AppKit
@@ -41,7 +42,7 @@ final class SettingsWindowController: AppWindowPresenter {
             // would leave a 28pt empty band at the bottom.
             hosting.sizingOptions = []
             let w = NSWindow(contentViewController: hosting)
-            w.title = "MacRazer Settings"
+            w.title = "MacBasilisk V3X 设置"
             // The sidebar runs up under the traffic lights, as in System Settings, so the
             // title bar draws no title of its own. The title stays set for the Window menu
             // and VoiceOver.

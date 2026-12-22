@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import AppKit
@@ -23,33 +24,33 @@ struct UsageStatsConsentView: View {
                 }
                 .frame(width: 56, height: 56)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Help improve MacRazer?").font(.system(size: 20, weight: .semibold))
-                    Text("Share a few basic details so I know which mice to support next.")
+                    Text("帮助改进 MacBasilisk V3X？").font(.system(size: 20, weight: .semibold))
+                    Text("分享基本信息，帮助开发者决定优先适配哪些鼠标。")
                         .font(.system(size: 12)).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
-            titledSection("What this Mac would send") {
+            titledSection("本机会发送以下内容") {
                 UsageStatsSummary(ping: stats.preview)
-                sectionNote("The ID is a scrambled code made from this Mac. It stays the same if you "
-                    + "reinstall, so you're counted once. It can't be turned back into your serial number.")
+                sectionNote("本机标识经过混淆处理，重装后保持不变，"
+                    + "可避免重复计数，无法还原为序列号。")
             }
-            titledSection("Never sent") {
-                sectionNote("Your name, email or IP address. Your files. What you click, type or set up in the app.")
+            titledSection("不会发送的内容") {
+                sectionNote("姓名、邮箱、IP 地址、文件，以及点击、输入和应用设置。")
             }
-            sectionNote("It's sent once when you install, once after each update, and when you connect a "
-                + "mouse this Mac hasn't reported yet. You can turn it off or delete what's stored any "
-                + "time in Settings.")
+            sectionNote("安装、每次更新以及连接尚未上报的鼠标时"
+                + "各发送一次。你可以随时在设置中关闭共享"
+                + "或删除已保存的数据。")
             HStack(spacing: 10) {
-                Link("Privacy details", destination: ProjectLinks.privacy)
+                Link("隐私详情", destination: ProjectLinks.privacy)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(Color.razerGreenText)
                 Spacer()
-                Button("No Thanks") { stats.setConsent(false); onDone() }
+                Button("不用了") { stats.setConsent(false); onDone() }
                     .keyboardShortcut(.cancelAction)
                 // Not the default action: Return shouldn't be a way to say yes without reading.
-                Button("Share") { stats.setConsent(true); onDone() }
+                Button("共享") { stats.setConsent(true); onDone() }
                     .buttonStyle(RazerProminentButtonStyle())
             }
         }
@@ -64,10 +65,10 @@ struct UsageStatsSummary: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            row("Mouse", ping.mice.isEmpty ? "None connected yet" : ping.mice.map(\.name).joined(separator: ", "))
-            row("MacRazer", ping.app)
+            row("鼠标", ping.mice.isEmpty ? "尚未连接" : ping.mice.map(\.name).joined(separator: ", "))
+            row("MacBasilisk V3X", ping.app)
             row("macOS", "\(ping.os), \(ping.arch == "arm64" ? "Apple Silicon" : "Intel")")
-            row("ID for this Mac", "\(ping.id.prefix(8))…\(ping.id.suffix(4))", mono: true)
+            row("本机标识", "\(ping.id.prefix(8))…\(ping.id.suffix(4))", mono: true)
         }
     }
 
@@ -112,26 +113,26 @@ struct UsageStatsCard: View {
                     Image(systemName: "chart.bar.fill")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(Color.razerGreenBright)
-                    Text("Help improve MacRazer?").font(.system(size: 13, weight: .semibold))
+                    Text("帮助改进 MacBasilisk V3X？").font(.system(size: 13, weight: .semibold))
                 }
                 if answered {
                     sectionNote(stats.consent == .granted
-                        ? "Thanks! You can turn it off or delete what's stored in Settings › Privacy."
-                        : "Okay, no usage stats will be sent. You can change your mind in Settings › Privacy.")
+                        ? "谢谢！可在“设置 › 隐私”中关闭共享或删除数据。"
+                        : "不会发送使用统计。可在“设置 › 隐私”中更改。")
                 } else {
-                    sectionNote("Share your Razer mouse models, app version and macOS version, plus a scrambled ID "
-                        + "for this Mac so it's only counted once. Nothing personal. You can turn it off in Settings.")
+                    sectionNote("共享雷蛇鼠标型号、应用版本、macOS 版本和经过混淆的本机标识，"
+                        + "以免重复计数。不含个人信息，可在设置中关闭。")
                     if showDetails {
                         UsageStatsSummary(ping: stats.preview)
                     }
                     HStack(spacing: 10) {
-                        Button(showDetails ? "Hide details" : "See what's sent") { showDetails.toggle() }
+                        Button(showDetails ? "隐藏详情" : "查看发送内容") { showDetails.toggle() }
                             .buttonStyle(.plain)
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(Color.razerGreenText)
                         Spacer()
-                        Button("No Thanks") { answer(false) }.controlSize(.small)
-                        Button("Share") { answer(true) }
+                        Button("不用了") { answer(false) }.controlSize(.small)
+                        Button("共享") { answer(true) }
                             .controlSize(.small)
                             .buttonStyle(RazerProminentButtonStyle())
                     }
@@ -179,7 +180,7 @@ final class UsageStatsWindowController: NSObject, AppWindowPresenter, NSWindowDe
                 stats: stats, onDone: { [weak self] in self?.window?.close() }))
             controller.sizingOptions = [.preferredContentSize]
             let w = NSWindow(contentViewController: controller)
-            w.title = "Help Improve MacRazer"
+            w.title = "帮助改进 MacBasilisk V3X"
             w.styleMask = [.titled, .closable]
             w.isReleasedWhenClosed = false
             AppearanceSettings.shared.track(w)

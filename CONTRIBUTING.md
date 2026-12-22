@@ -1,3 +1,4 @@
+<!-- Modified for MacBasilisk V3X by liuru96 on 2026-12-22. -->
 # Contributing
 
 Thanks for helping! This is a community macOS control app for Razer mice. By contributing you
@@ -12,18 +13,17 @@ swift run MacRazer # menu bar app (uses your Terminal's permission grants)
 swift run MacRazer battery # CLI diagnostics: battery / dpi / poll / rgb / brightness / info
 swift test # unit tests (protocol codec, battery models, persistence — no hardware needed)
 ./Scripts/build-app.sh # build a standalone .app
-./Scripts/make-dmg.sh # package the .app into dist/MacRazer.dmg
+./Scripts/make-dmg.sh # package the .app into dist/MacBasilisk-V3X.dmg
 ./Scripts/release.sh 0.3.0 --dry-run # preview a release (see 'Cutting a release' below)
 ```
-Runs on macOS 13+. Building needs Swift 6.1 / Xcode 16+, which needs macOS 14.5 or later.
+Runs on macOS 13+. Building needs Xcode 26 or newer with the macOS 26 SDK.
 Before opening a PR, run `./Scripts/ci-local.sh`. It runs the same checks as CI: the script
 tests, both builds and `swift test`. Install shellcheck (`brew install shellcheck`) for the lint step. CI on GitHub
 only runs when a maintainer starts it. Please add a test when you fix logic in the pure layers
 (anything without live HID in it).
 
 `make-dmg.sh` produces an unsigned/self-signed DMG (no paid Apple Developer ID), so it
-triggers a Gatekeeper warning on first launch. That's expected; the README's Install section
-has the bypass steps to link in release notes.
+triggers a Gatekeeper warning on first launch. Review the source and signing identity before launch.
 
 ## Cutting a release
 
@@ -38,7 +38,7 @@ dirty, you're not on an up-to-date master, or `[Unreleased]` is empty.
 It stops before `git commit`, `git tag` and `gh release create`, printing them — review the
 diff first. `Tests/Scripts/release-test.sh` covers the version comparison and both changelog
 operations; CI and `ci-local.sh` run it. Attach **both** DMGs to the release: the updater fetches the fixed
-`MacRazer.dmg` name, and the versioned copy makes the Releases page self-describing.
+`MacBasilisk-V3X.dmg` name, and the versioned copy makes the Releases page self-describing.
 `--dry-run` shows what it would do.
 
 ### The release body
@@ -69,7 +69,7 @@ what the app shows.
 
 #### What goes in it
 
-The body is for people who use MacRazer, not for contributors. Go through the changelog
+The body is for people who use MacBasilisk V3X, not for contributors. Go through the changelog
 section and keep each entry as its own line only if a user would notice it or care: a new
 mouse, a new feature, a bug fix someone actually ran into, anything they have to do.
 

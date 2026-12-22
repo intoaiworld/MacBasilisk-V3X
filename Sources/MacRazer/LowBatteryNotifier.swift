@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import Foundation
@@ -134,8 +135,8 @@ final class LowBatteryNotifier: @unchecked Sendable {
         guard Bundle.main.bundleIdentifier != nil else { return }
 
         let content = UNMutableNotificationContent()
-        content.title = "Battery Low"
-        content.body = "\(deviceName ?? "Razer mouse") is at \(percent)%. Time to charge it."
+        content.title = "电量低"
+        content.body = "\(deviceName ?? "雷蛇鼠标") 电量只剩 \(percent)%，请及时充电。"
         content.sound = .default
         let request = UNNotificationRequest(
             identifier: Self.identifier(deviceKey: deviceKey), content: content, trigger: nil)

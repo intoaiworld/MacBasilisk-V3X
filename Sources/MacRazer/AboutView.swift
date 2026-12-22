@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import SwiftUI
@@ -58,11 +59,11 @@ struct AboutView: View {
             }
             .frame(width: 56, height: 56)
             VStack(alignment: .leading, spacing: 3) {
-                Text("MacRazer").font(.system(size: 22, weight: .semibold))
-                Text("Version \(AppInfo.displayVersion) (build \(AppInfo.displayBuild))")
+                Text("MacBasilisk V3X").font(.system(size: 22, weight: .semibold))
+                Text("版本 \(AppInfo.displayVersion)（构建号 \(AppInfo.displayBuild)）")
                     .font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit()
                 HStack(spacing: 4) {
-                    Text("by").font(.system(size: 12)).foregroundStyle(.secondary)
+                    Text("定制版 liuru96 · 原作者").font(.system(size: 12)).foregroundStyle(.secondary)
                     Link("SorcRR", destination: ProjectLinks.developer)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(Color.razerGreenText)
@@ -76,25 +77,25 @@ struct AboutView: View {
     // MARK: Sections
 
     private var unofficialSection: some View {
-        titledSection("Unofficial") {
-            sectionNote("An independent community project. Not affiliated with, authorized by, "
-                        + "or endorsed by Razer Inc.")
+        titledSection("非官方") {
+            sectionNote("独立社区项目，与雷蛇公司无隶属关系，"
+                        + "未经其授权或背书。")
             // "Used here only to describe compatibility" is the conventional descriptive-use
             // wording and the reason this app may put Razer's marks on screen at all, so it
             // stays as written. Only the semicolon became a full stop.
-            sectionNote("“Razer”, “Cobra”, “HyperSpeed”, “Synapse” and “Chroma” are trademarks of "
-                        + "Razer Inc., used here only to describe compatibility. The app's mouse "
-                        + "mark is its own. It does not display Razer's logo.")
+            sectionNote("“Razer”“Cobra”“HyperSpeed”“Synapse”和“Chroma”均为"
+                        + "雷蛇公司的商标，仅用于说明兼容性。"
+                        + "本应用使用原创鼠标图标，不使用雷蛇标志。")
         }
     }
 
     private var openRazerSection: some View {
-        titledSection("Built on OpenRazer") {
-            sectionNote("Everything this app says to your mouse was ported from OpenRazer's Linux "
-                        + "driver: the command bytes, the report structure, the CRC, the Cobra "
-                        + "command set. They did the hard reverse engineering.")
-            sectionNote("Cobra HyperSpeed support follows their PR #2583 by dyharlan, reviewed by "
-                        + "z3ntu, which worked out that the mouse reuses the Cobra Pro protocol.")
+        titledSection("基于 OpenRazer") {
+            sectionNote("鼠标通信功能移植自 OpenRazer 的 Linux 驱动，"
+                        + "包括命令字节、报告结构、CRC 和 Cobra 指令集。"
+                        + "感谢他们完成了底层逆向工程。")
+            sectionNote("Cobra HyperSpeed 适配参考了 dyharlan 提交、z3ntu 审核的"
+                        + "第 2583 号改动，该改动确认此鼠标沿用 Cobra Pro 协议。")
             HStack(spacing: 14) {
                 Link("OpenRazer", destination: ProjectLinks.openRazer)
                 Link("PR #2583", destination: ProjectLinks.cobraHyperSpeedPR)
@@ -105,13 +106,13 @@ struct AboutView: View {
     }
 
     private var licenseSection: some View {
-        titledSection("License") {
-            sectionNote("GPL-2.0-or-later. It has to be GPL, because it builds on OpenRazer, "
-                        + "which is GPL.")
-            sectionNote("Provided as is, with no warranty of any kind. It talks to your mouse over "
-                        + "HID and only sends the same feature reports OpenRazer and Synapse do, "
-                        + "but you run it at your own risk.")
-            Link("View the source", destination: ProjectLinks.repo)
+        titledSection("许可证") {
+            sectionNote("采用 GPL-2.0 或更高版本，"
+                        + "因为本应用基于采用 GPL 的 OpenRazer。")
+            sectionNote("本软件按原样提供，不作任何担保。通过 HID 与鼠标通信，"
+                        + "仅发送与 OpenRazer 和 Synapse 相同的功能报告，"
+                        + "使用风险由用户承担。")
+            Link("查看定制版源码", destination: ProjectLinks.repo)
                 .font(.system(size: 11.5, weight: .medium))
                 .foregroundStyle(Color.razerGreenText)
         }
@@ -127,7 +128,7 @@ struct AboutView: View {
         if !notes.isEmpty {
             Button { showingNotes = true } label: {
                 HStack(spacing: 4) {
-                    Text("What's new in \(AppInfo.displayVersion)")
+                    Text("\(AppInfo.displayVersion) 更新内容")
                     Image(systemName: "chevron.right").font(.system(size: 8, weight: .semibold))
                 }
                 .font(.system(size: 11.5, weight: .medium))
@@ -151,12 +152,12 @@ struct AboutView: View {
     /// In About rather than the popover: the popover is opened daily to read a battery
     /// percentage, and nothing permanent there stays subtle past the third time you see it.
     private var hiveshipSection: some View {
-        titledSection("For developers") {
-            sectionNote("MacRazer was built with Hiveship. It's an issue tracker for planning "
-                        + "work, tracking bugs, and handing issues to coding agents as well as "
-                        + "the people on your team.")
+        titledSection("开发者信息") {
+            sectionNote("MacBasilisk V3X 使用 Hiveship 管理开发工作。"
+                        + "它可用于规划任务、跟踪问题，并将任务分配给"
+                        + "编程助手或团队成员。")
             Link(destination: ElsewhereLinks.hiveship) {
-                Label("Go to Hiveship", systemImage: "arrow.up.right")
+                Label("访问 Hiveship", systemImage: "arrow.up.right")
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
@@ -170,16 +171,16 @@ struct AboutView: View {
     private var footer: some View {
         HStack(spacing: 10) {
             Link(destination: ProjectLinks.issues) {
-                Label("Report an Issue", systemImage: "exclamationmark.bubble")
+                Label("反馈问题", systemImage: "exclamationmark.bubble")
             }
             .buttonStyle(.bordered)
             Link(destination: ProjectLinks.tip) {
-                Label("Leave a Tip", systemImage: "heart")
+                Label("赞赏原作者 SorcRR", systemImage: "heart")
             }
             .buttonStyle(.bordered)
             .tint(.razerGreenText)
             Spacer(minLength: 0)
-            Button("Done") { onDone() }
+            Button("完成") { onDone() }
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(RazerProminentButtonStyle())
         }

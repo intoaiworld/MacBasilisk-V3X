@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Modified for MacBasilisk V3X by liuru96 on 2026-12-22. -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>MacRazer</string>
+	<string>MacBasilisk V3X</string>
 	<key>CFBundleExecutable</key>
-	<string>MacRazer</string>
+	<string>MacBasilisk V3X</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.macrazer.menubar</string>
+	<string>io.github.liuru96.macbasilisk-v3x</string>
 	<key>CFBundleName</key>
-	<string>MacRazer</string>
+	<string>MacBasilisk V3X</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -23,8 +24,10 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>MacRazer uses Bluetooth to read the battery and change the settings of a Razer mouse connected over Bluetooth.</string>
+	<string>MacBasilisk V3X 通过蓝牙读取雷蛇鼠标的电量并修改鼠标设置。</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>Community project. Not affiliated with Razer Inc.</string>
+	<string>独立社区项目，与雷蛇公司无隶属关系。</string>
+	<key>MacBasiliskCustomBuild</key>
+	<true/>
 </dict>
 </plist>

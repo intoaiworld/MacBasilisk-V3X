@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import SwiftUI
@@ -20,7 +21,7 @@ struct UsageGraphView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
                 BackButton(action: onBack)
-                Text("Battery Usage").font(.system(size: 16, weight: .semibold))
+                Text("电量使用情况").font(.system(size: 16, weight: .semibold))
                 Spacer()
             }
             currentCycleChart
@@ -44,7 +45,7 @@ struct UsageGraphView: View {
         card {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    sectionLabel("This charge", "bolt.fill")
+                    sectionLabel("本次充电后", "bolt.fill")
                     Spacer()
                     // Fixed slot next to the label, not anchored to the hovered point — an
                     // annotation positioned at the mark can overflow the chart's fixed-height
@@ -54,13 +55,13 @@ struct UsageGraphView: View {
                     } else if controller.charging {
                         // The chart keeps showing the previous charge while docked — say
                         // why it isn't moving.
-                        Text("Charging. Tracking paused")
+                        Text("充电中，已暂停记录")
                             .font(.system(size: 10)).foregroundStyle(.secondary)
                     }
                 }
                 .frame(height: headerRowHeight)
                 if displaySamples.count < 4 {
-                    placeholder(controller.charging ? "Charging. Usage tracking paused" : "Gathering data…")
+                    placeholder(controller.charging ? "充电中，已暂停记录用电情况" : "正在收集数据…")
                 } else {
                     Chart {
                         // The previous charge, one flat dimmed series behind the live one
@@ -68,8 +69,8 @@ struct UsageGraphView: View {
                         // Sharing the level bands' by:-value mechanism keeps it a separate
                         // series, so it can't draw a connecting line across the charge gap.
                         ForEach(controller.previousCycleSamples, id: \.t) { sample in
-                            LineMark(x: .value("Time", sample.t), y: .value("Battery", sample.pct))
-                                .foregroundStyle(by: .value("Level", Self.previousBand))
+                            LineMark(x: .value("时间", sample.t), y: .value("电池", sample.pct))
+                                .foregroundStyle(by: .value("电量", Self.previousBand))
                                 .interpolationMethod(.monotone)
                         }
                         ForEach(controller.batterySamples, id: \.t) { sample in
@@ -79,14 +80,14 @@ struct UsageGraphView: View {
                             // up resolving to one style for the whole line.
                             // `foregroundStyle(by:)` + a matching `chartForegroundStyleScale`
                             // is what actually splits it into colored segments by value.
-                            LineMark(x: .value("Time", sample.t), y: .value("Battery", sample.pct))
-                                .foregroundStyle(by: .value("Level", Self.levelBand(sample.pct)))
+                            LineMark(x: .value("时间", sample.t), y: .value("电池", sample.pct))
+                                .foregroundStyle(by: .value("电量", Self.levelBand(sample.pct)))
                                 .interpolationMethod(.monotone)
                         }
                         if let hovered = hoveredSample {
-                            RuleMark(x: .value("Time", hovered.t))
+                            RuleMark(x: .value("时间", hovered.t))
                                 .foregroundStyle(.secondary.opacity(0.25))
-                            PointMark(x: .value("Time", hovered.t), y: .value("Battery", hovered.pct))
+                            PointMark(x: .value("时间", hovered.t), y: .value("电池", hovered.pct))
                                 .foregroundStyle(isPreviousCycle(hovered) ? Self.previousColor : batteryLevelColor(forPercent: hovered.pct))
                                 .symbolSize(50)
                         }
@@ -135,9 +136,9 @@ struct UsageGraphView: View {
 
     // MARK: Level-band coloring (matches the battery bar's low/mid/full thresholds)
 
-    private static let lowBand = "Low", midBand = "Mid", fullBand = "Full"
+    private static let lowBand = "低", midBand = "中", fullBand = "满"
     /// The previous cycle's whole curve maps to this one band → one uniform dimmed line.
-    private static let previousBand = "Previous"
+    private static let previousBand = "上一次"
     private static let previousColor = Color.gray.opacity(0.55)
     private static func levelBand(_ pct: Int) -> String {
         switch pct {
@@ -152,54 +153,54 @@ struct UsageGraphView: View {
     private var statsCard: some View {
         card {
             VStack(alignment: .leading, spacing: 8) {
-                statRow("Discharge rate", dischargeRateText)
+                statRow("耗电速度", dischargeRateText)
                 // Periodic so an offline reading's age keeps up, like the popover's subtitle.
                 // idle: only while the usage page is drawn; hourly with the mouse connected.
                 TimelineView(.periodic(from: .now, by: controller.connected ? 3600 : 30)) { _ in
-                    statRow("Estimated time remaining", remainingText)
+                    statRow("预计剩余时间", remainingText)
                 }
-                statRow("Time since last charge", sinceChargeText)
-                statRow("Average battery life per charge", averageLifeText)
+                statRow("距上次充电", sinceChargeText)
+                statRow("平均每次续航", averageLifeText)
             }
         }
     }
 
     private var dischargeRateText: String {
         guard let rate = controller.dischargeRatePerHour else { return "—" }
-        return String(format: "%.1f%%/hr", rate)
+        return String(format: "%.1f%%/小时", rate)
     }
 
     private var remainingText: String {
         if !controller.connected, let snapshot = controller.lastBatterySnapshot {
-            if snapshot.wasCharging { return "Last seen charging" }
-            guard let estimate = snapshot.shortEstimateText else { return "Last reading only" }
+            if snapshot.wasCharging { return "上次充电" }
+            guard let estimate = snapshot.shortEstimateText else { return "仅有上次读数" }
             let age = LastBatterySnapshot.relativeAgeFormatter.localizedString(for: snapshot.observedAt, relativeTo: Date())
-            return "Last: \(estimate) · \(age)"
+            return "上次：\(ChineseDisplay.duration(estimate)) · \(age)"
         }
         // Same snapshot the battery card reads, so the two displays can't disagree, and the
         // learned discharge-curve estimate applies here too.
-        if controller.charging { return "Charging" }
-        return controller.lastBatterySnapshot?.shortEstimateText ?? "—"
+        if controller.charging { return "充电中" }
+        return controller.lastBatterySnapshot?.shortEstimateText.map(ChineseDisplay.duration) ?? "—"
     }
 
     private var sinceChargeText: String {
         // While charging, the discharge window is empty (`BatteryHistory.record` doesn't log
         // charge-session samples), so `cycleStartedAt` is nil and would render "—"; name the
         // state instead.
-        if controller.charging { return "Charging" }
+        if controller.charging { return "充电中" }
         guard let start = controller.cycleStartedAt else { return "—" }
         let duration = BatteryHistory.formatDuration(hours: Date().timeIntervalSince(start) / 3600)
         // The cycle starts wherever the last charge (full or partial) left off, not necessarily
         // 100% — show that starting level so the duration isn't read as "since it was full".
-        guard let startPct = controller.cycleStartedPercent else { return duration }
-        return "\(duration) (from \(startPct)%)"
+        guard let startPct = controller.cycleStartedPercent else { return ChineseDisplay.duration(duration) }
+        return "\(ChineseDisplay.duration(duration))（从 \(startPct)% 开始）"
     }
 
     private var averageLifeText: String {
         guard let avg = controller.averageCycleHours, !controller.pastCycles.isEmpty else {
-            return "Not enough charge cycles tracked yet"
+            return "记录的充电周期不足"
         }
-        return "\(BatteryHistory.formatDuration(hours: avg)) average (\(controller.pastCycles.count) cycles)"
+        return "平均 \(ChineseDisplay.duration(BatteryHistory.formatDuration(hours: avg)))（共 \(controller.pastCycles.count) 次）"
     }
 
     private func statRow(_ label: String, _ value: String) -> some View {
@@ -216,21 +217,21 @@ struct UsageGraphView: View {
         card {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    sectionLabel("Past charges", "clock.arrow.circlepath")
+                    sectionLabel("历史充电记录", "clock.arrow.circlepath")
                     Spacer()
                     if let hovered = hoveredCycle {
-                        hoverLabel("\(BatteryHistory.formatDuration(hours: hovered.duration / 3600)) · \(Self.hoverDateFormatter.string(from: hovered.end))")
+                        hoverLabel("\(ChineseDisplay.duration(BatteryHistory.formatDuration(hours: hovered.duration / 3600))) · \(Self.hoverDateFormatter.string(from: hovered.end))")
                     }
                 }
                 .frame(height: headerRowHeight)
                 if controller.pastCycles.isEmpty {
-                    placeholder("No completed charge cycles tracked yet")
+                    placeholder("暂无完整充电周期记录")
                 } else {
                     // Bucketing by day would stack two same-day charges into one bar; use the
                     // exact end timestamp so each cycle gets its own bar.
                     Chart(controller.pastCycles, id: \.start) { cycle in
                         let isHovered = hoveredCycle?.start == cycle.start
-                        BarMark(x: .value("Charge", cycle.end), y: .value("Hours", cycle.duration / 3600))
+                        BarMark(x: .value("充电", cycle.end), y: .value("小时", cycle.duration / 3600))
                             .foregroundStyle(Color.razerGreen.opacity(isHovered ? 1.0 : 0.75))
                     }
                     .chartXAxis { AxisMarks(values: .automatic(desiredCount: 3)) }

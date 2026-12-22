@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import SwiftUI
@@ -17,7 +18,7 @@ struct BackButton: View {
         Button(action: action) {
             HStack(spacing: 3) {
                 Image(systemName: "chevron.left").font(.system(size: 11, weight: .semibold))
-                Text("Back").font(.system(size: 12, weight: .medium))
+                Text("返回").font(.system(size: 12, weight: .medium))
             }
             .padding(.horizontal, 10).padding(.vertical, 4)
             .background(Color.primary.opacity(0.12), in: Capsule())
@@ -25,7 +26,7 @@ struct BackButton: View {
         }
         .buttonStyle(.plain)
         .keyboardShortcut(escapes ? KeyboardShortcut.cancelAction : nil)
-        .help(escapes ? "Back (Esc)" : "Back")
+        .help(escapes ? "返回（Esc）" : "返回")
     }
 }
 
@@ -65,7 +66,7 @@ struct ColorPickerPage: View {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack(spacing: 10) {
                             BackButton(action: onBack)
-                            Text("Colour").font(.system(size: 16, weight: .semibold))
+                            Text("颜色").font(.system(size: 16, weight: .semibold))
                         }
                         if let device { deviceLine(device) }
                         preview
@@ -77,7 +78,7 @@ struct ColorPickerPage: View {
                 VStack(spacing: 14) {
                     HStack(spacing: 10) {
                         BackButton(action: onBack)
-                        Text("Colour").font(.system(size: 16, weight: .semibold))
+                        Text("颜色").font(.system(size: 16, weight: .semibold))
                         Spacer()
                         Circle().fill(color).frame(width: 22, height: 22)
                             .overlay(Circle().strokeBorder(Color.primary.opacity(0.25), lineWidth: 1))
@@ -138,7 +139,7 @@ struct ColorPickerPage: View {
         .padding(.vertical, 5)
         .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Setting the colour of \(device.name)")
+        .accessibilityLabel("设置 \(device.name) 的颜色")
     }
 
     private var wheel: some View {

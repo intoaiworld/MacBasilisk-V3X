@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import SwiftUI
@@ -27,18 +28,18 @@ struct UpdatedView: View {
             UsageStatsCard(stats: usageStats)
             // Once per update, right after something new arrived for free: the one moment a
             // tip ask fits, so it's here and nowhere that comes back every day.
-            Text("MacRazer is free and built in my spare time. If it's useful, a tip helps.")
+            Text("MacBasilisk V3X 免费提供，欢迎赞赏支持开发。")
                 .font(.system(size: 12)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 12) {
                 Link(destination: ProjectLinks.tip) {
-                    Label("Leave a Tip", systemImage: "heart.fill")
+                    Label("赞赏原作者 SorcRR", systemImage: "heart.fill")
                 }
                 .buttonStyle(TipButtonStyle())
                 .hoverLift(glow: .tipBurgundy)
                 Spacer(minLength: 0)
                 Button(action: onDone) {
-                    Text("Done").frame(minWidth: 96).padding(.vertical, 5)
+                    Text("完成").frame(minWidth: 96).padding(.vertical, 5)
                 }
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(RazerProminentButtonStyle())
@@ -63,8 +64,8 @@ struct UpdatedView: View {
             }
             .frame(width: 56, height: 56)
             VStack(alignment: .leading, spacing: 3) {
-                Text("Updated to \(AppInfo.displayVersion)").font(.system(size: 20, weight: .semibold))
-                Text("MacRazer was updated successfully.")
+                Text("已更新至 \(AppInfo.displayVersion)").font(.system(size: 20, weight: .semibold))
+                Text("MacBasilisk V3X 更新成功。")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
@@ -74,7 +75,7 @@ struct UpdatedView: View {
     /// The previous version hung while quitting and couldn't be closed from here either.
     private var oldCopyNote: some View {
         Label {
-            Text("The previous version is still open, with its own icon in the menu bar. Close it in Activity Monitor with Force Quit, or restart your Mac.")
+            Text("旧版本仍在运行。请在“活动监视器”中强制退出旧版本，或重启电脑。")
                 .font(.system(size: 11.5))
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
@@ -88,7 +89,7 @@ struct UpdatedView: View {
     @ViewBuilder
     private var notes: some View {
         if !updateChecker.installedNotes.isEmpty {
-            Text("What's new").font(.system(size: 13, weight: .semibold))
+            Text("更新内容").font(.system(size: 13, weight: .semibold))
             ScrollView {
                 ReleaseNotesList(releases: updateChecker.installedNotes)
                     .padding(.trailing, 8)
@@ -97,17 +98,17 @@ struct UpdatedView: View {
         } else if updateChecker.isChecking {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Fetching release notes…").font(.system(size: 11.5)).foregroundStyle(.secondary)
+                Text("正在获取更新说明…").font(.system(size: 11.5)).foregroundStyle(.secondary)
             }
         } else {
-            Link("Read the release notes on GitHub", destination: ProjectLinks.latestRelease)
+            Link("在 GitHub 查看更新说明", destination: ProjectLinks.latestRelease)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Color.razerGreenText)
         }
     }
 }
 
-/// The "Leave a Tip" button: a burgundy fill, sized to match the large Done beside it.
+/// The "赞赏原作者 SorcRR" button: a burgundy fill, sized to match the large Done beside it.
 private struct TipButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

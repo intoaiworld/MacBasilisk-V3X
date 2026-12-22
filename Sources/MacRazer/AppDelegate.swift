@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import AppKit
@@ -14,6 +15,12 @@ import UserNotifications
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNUserNotificationCenterDelegate {
     private var statusItem: NSStatusItem!
     private let popover = NSPopover()
+    private let dashboard = DashboardPanel()
+    private var controlsVisible: Bool { dashboard.isVisible || popover.isShown }
+    private func closeControls() {
+        if dashboard.isVisible { dashboard.dismiss() }
+        else { popover.performClose(nil) }
+    }
     private let controller = MouseController()
     private let accessories = Accessories.shared
     private var cancellables = Set<AnyCancellable>()
@@ -137,6 +144,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
         // user without it is always walked through it rather than left with a silently-dead app.
         // Button remapping additionally needs Accessibility (optional; surfaced in the same window).
         // A mouse MacRazer controls over Bluetooth needs neither, so it doesn't trigger the window.
+        if CommandLine.arguments.contains("--show-controls") {
+            DispatchQueue.main.asyncAfter(deadline:.now()+3) { [weak self] in
+                guard let self, !self.controlsVisible else { return }
+                self.togglePopover()
+            }
+        }
         permissions.recheck()
         // An older copy left hanging by its own quit (0.11.0 and 0.12.0 after an update).
         OldCopyCloser.shared.closeStaleCopies()
@@ -202,18 +215,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
                 // the app out from under the window the user just asked for. That is handled
                 // in `popoverDidClose` by looking at whether this window came up — see there.
                 guard let self else { return }
-                self.popover.performClose(nil)
+                self.closeControls()
                 self.present(self.settingsWindow)
             },
             onOpenDeviceTest: { [weak self] in
                 // Closed first for the same reasons as Settings above.
                 guard let self else { return }
-                self.popover.performClose(nil)
+                self.closeControls()
                 self.present(self.deviceTestWindow)
             },
             onTestOverBluetooth: { [weak self] in
                 guard let self else { return }
-                self.popover.performClose(nil)
+                self.closeControls()
                 self.present(self.deviceTestWindow)
                 // Straight into the Bluetooth test, even with another mouse's dongle plugged
                 // in (the intro offers it only without one). Not over a run already under way.
@@ -226,9 +239,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
             },
             onTestAccessory: { [weak self] accessory in
                 guard let self else { return }
-                self.popover.performClose(nil)
+                self.closeControls()
                 self.windowRequested = true
                 self.accessoryTestWindow.show(accessory)
+            }, onOpenMapping: { [weak self] in
+                guard let self else { return }
+                self.closeControls()
+                self.present(self.remapWindow)
             }))
         hosting.sizingOptions = [.preferredContentSize] // popover auto-fits the SwiftUI content
         popover.contentViewController = hosting
@@ -256,11 +273,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
 
         // Swap the mark for its bolt variant while the mouse is on the charger — the same
         // at-a-glance cue macOS gives for its own battery, without needing the popover.
-        // Only the two states exist, so the images are cached rather than redrawn per event.
-        controller.$charging
-            .removeDuplicates()
+        // Cache each mark and refresh on a model change as well as a charging change.
+        controller.$charging.removeDuplicates().combineLatest(controller.$deviceID.removeDuplicates())
             .receive(on: RunLoop.main)
-            .sink { [weak self] charging in
+            .sink { [weak self] charging, _ in
                 self?.statusItem.button?.image = self?.menuBarIcon(charging: charging)
             }
             .store(in: &cancellables)
@@ -300,13 +316,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
         // The "Leave feedback" links in the popover and in Settings.
         HolidayWrapUp.shared.onOpen = { [weak self] in
             guard let self else { return }
-            if self.popover.isShown { self.popover.performClose(nil) }
+            if self.controlsVisible { self.closeControls() }
             self.present(self.holidayWrapUpWindow)
         }
         // The popover's presents line: the presents and their power-ups in their own window.
         HolidayPresents.shared.onShowWindow = { [weak self] in
             guard let self else { return }
-            if self.popover.isShown { self.popover.performClose(nil) }
+            if self.controlsVisible { self.closeControls() }
             self.present(self.holidayPresentsWindow)
         }
 
@@ -583,11 +599,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
 
     @objc private func togglePopover() {
         guard let button = statusItem.button else { return }
-        if popover.isShown {
-            popover.performClose(nil)
+        if controlsVisible {
+            closeControls()
         } else {
             // Remember where focus came from, so closing can hand it back. Not overwritten when
-            // MacRazer is already frontmost: "Open Controls" from the right-click menu reopens
+            // MacRazer is already frontmost: "打开控制面板" from the right-click menu reopens
             // the popover mid-session, and the app to go back to is still the earlier one.
             if let front = NSWorkspace.shared.frontmostApplication,
                front.processIdentifier != NSRunningApplication.current.processIdentifier {
@@ -597,9 +613,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
             watchForWindowClicks()
             windowsBeforePopover = Set(NSApp.windows.filter(\.isVisible).map(ObjectIdentifier.init))
             // Show first (instant), then kick off the refresh so the open never waits on IO.
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            // The frame view the backdrop lives in only exists once the popover is shown.
-            installPopoverBackdrop()
+            if controller.isBasiliskX, let host = popover.contentViewController {
+                popover.contentViewController = nil
+                dashboard.appearance = popover.appearance
+                dashboard.onDismiss = { [weak self] in
+                    guard let self else { return }
+                    self.popover.contentViewController = host
+                    self.dashboard.onDismiss = nil
+                    self.controlsClosed()
+                }
+                dashboard.present(host, from: button)
+                controlsOpened()
+            } else {
+                popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+                installPopoverBackdrop()
+            }
             // Activate, not just make key. This app has no Dock icon, so clicking the menu bar
             // item does not make it the active application, and a control in an inactive app's
             // window does not respond to the first click the way it looks like it should. Every
@@ -607,7 +635,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
             // The cost is that the app keeps focus once the popover closes, which
             // `returnFocusAfterPopover` gives back.
             NSApp.activate(ignoringOtherApps: true)
-            popover.contentViewController?.view.window?.makeKey()
+            if dashboard.isVisible { dashboard.makeKey() } else { popover.contentViewController?.view.window?.makeKey() }
             controller.refreshAll()
             // Someone looking at the popover is the person an update card is for. Throttled,
             // so opening it often costs nothing.
@@ -622,13 +650,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
         // not hand focus to another app, which would dismiss this menu. See
         // `returnFocusAfterPopover`.
         appMenuOpen = true
-        if popover.isShown { popover.performClose(nil) }
+        if controlsVisible { closeControls() }
 
         let menu = NSMenu()
 
         // First, where macOS puts About in an app menu — above the device header, which is a
         // title for the items below it rather than an item itself.
-        let about = NSMenuItem(title: "About MacRazer", action: #selector(openAbout), keyEquivalent: "")
+        let about = NSMenuItem(title: "关于 MacBasilisk V3X", action: #selector(openAbout), keyEquivalent: "")
         about.target = self
         menu.addItem(about)
         menu.addItem(.separator())
@@ -638,15 +666,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
         menu.addItem(status)
         menu.addItem(.separator())
 
-        let open = NSMenuItem(title: "Open Controls", action: #selector(togglePopover), keyEquivalent: "")
+        let open = NSMenuItem(title: "打开控制面板", action: #selector(togglePopover), keyEquivalent: "")
         open.target = self
         menu.addItem(open)
 
-        let refresh = NSMenuItem(title: "Refresh Now", action: #selector(refreshNow), keyEquivalent: "r")
+        let refresh = NSMenuItem(title: "立即刷新", action: #selector(refreshNow), keyEquivalent: "r")
         refresh.target = self
         menu.addItem(refresh)
 
-        let configure = NSMenuItem(title: "Configure Buttons…", action: #selector(openRemap), keyEquivalent: "")
+        let configure = NSMenuItem(title: "配置按键…", action: #selector(openRemap), keyEquivalent: "")
         configure.target = self
         configure.isEnabled = controller.connected // remapping is for a connected mouse
         menu.addItem(configure)
@@ -657,40 +685,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
         // missing Input Monitoring can still reach the screen that asks for it, and a mouse
         // MacRazer can't control on Bluetooth can still be tested there.
         let verified = controller.connected && controller.deviceSupported
-        let test = NSMenuItem(title: verified ? "Test This Mouse…" : "Help Support This Mouse…",
+        let test = NSMenuItem(title: verified ? "测试此鼠标…" : "协助适配此鼠标…",
                               action: #selector(openDeviceTest), keyEquivalent: "")
         test.target = self
         test.isEnabled = controller.connected || DeviceTestModel.razerMousePresent
             || HIDDevice.bluetoothRazerMouse() != nil
         menu.addItem(test)
 
-        let setup = NSMenuItem(title: "Setup & Permissions…", action: #selector(openPermissions), keyEquivalent: "")
+        let setup = NSMenuItem(title: "设置与权限…", action: #selector(openPermissions), keyEquivalent: "")
         setup.target = self
         menu.addItem(setup)
 
-        let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        let settings = NSMenuItem(title: "设置…", action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
 
         // The background check runs every few hours; this is the way to ask for one now, and it
         // also un-dismisses a version the user waved away earlier.
-        let update = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+        let update = NSMenuItem(title: "检查更新…", action: #selector(checkForUpdates), keyEquivalent: "")
         update.target = self
         menu.addItem(update)
 
         // Always there: a problem worth reporting is often that no mouse shows up.
-        let report = NSMenuItem(title: "Report an Issue…", action: #selector(openIssueReport), keyEquivalent: "")
+        let report = NSMenuItem(title: "反馈问题…", action: #selector(openIssueReport), keyEquivalent: "")
         report.target = self
         menu.addItem(report)
 
         menu.addItem(.separator())
 
-        let tip = NSMenuItem(title: "Leave a Tip…", action: #selector(openTip), keyEquivalent: "")
+        let tip = NSMenuItem(title: "赞赏原作者 SorcRR…", action: #selector(openTip), keyEquivalent: "")
         tip.target = self
         tip.image = NSImage(systemSymbolName: "heart", accessibilityDescription: nil)
         menu.addItem(tip)
 
-        let quit = NSMenuItem(title: "Quit MacRazer", action: #selector(quit), keyEquivalent: "q")
+        let quit = NSMenuItem(title: "退出 MacBasilisk V3X", action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
 
@@ -728,11 +756,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
     }
 
     private func appMenuStatusTitle() -> String {
-        let name = controller.deviceName ?? "No mouse connected"
+        let name = controller.deviceName ?? "未连接鼠标"
         guard controller.connected, let pct = controller.batteryPercent else {
             return name
         }
-        return "\(name) · \(pct)%" + (controller.charging ? " (charging)" : "")
+        return "\(name) · \(pct)%" + (controller.charging ? " （充电中）" : "")
     }
 
     @objc private func refreshNow() { controller.refreshAll() }
@@ -745,7 +773,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
             // that unwinds through a task makes a later main-actor check crash. See
             // `ExceptionNoteInstall`.
             AppRelaunch.onMainRunLoop {
-                if !self.popover.isShown { self.togglePopover() }
+                if !self.controlsVisible { self.togglePopover() }
             }
         }
     }
@@ -875,7 +903,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
 
     private func askAboutUsageStatsIfClear() {
         guard usageStats.shouldAsk() else { return stopAskingAboutUsageStats() }
-        guard !isShowingAWindow, !popover.isShown, !appMenuOpen else { return }
+        guard !isShowingAWindow, !controlsVisible, !appMenuOpen else { return }
         stopAskingAboutUsageStats()
         usageStatsWindow.show(activating: false)
     }
@@ -977,7 +1005,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
         let mouse = unsupportedMouse ?? supportedMouse
         defer { lastUnsupportedMouse = mouse }
         guard let mouse, mouse == lastUnsupportedMouse,
-              !isShowingAWindow, !popover.isShown, !appMenuOpen else { return }
+              !isShowingAWindow, !controlsVisible, !appMenuOpen else { return }
         if supportPrompt.shouldAsk(pid: mouse.pid) {
             supportPromptWindow.show(for: mouse)
         } else if supportPrompt.shouldAskCheckup(pid: mouse.pid) {
@@ -987,7 +1015,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
 
     /// Opens the holiday wrap-up when it's due and nothing else is on screen. True when it did.
     private func offerHolidayWrapUpIfClear() -> Bool {
-        guard !isShowingAWindow, !popover.isShown, !appMenuOpen, HolidayWrapUp.shared.isDue else { return false }
+        guard !isShowingAWindow, !controlsVisible, !appMenuOpen, HolidayWrapUp.shared.isDue else { return false }
         holidayWrapUpWindow.show()
         return true
     }
@@ -996,7 +1024,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
     /// (`CheckupPolicy`).
     private var supportedMouse: UnsupportedMouse? {
         guard controller.connected, let pid = controller.deviceID, !RazerDevices.needsReport(pid: pid) else { return nil }
-        return UnsupportedMouse(pid: pid, name: controller.deviceName ?? "Razer Mouse", canControl: true)
+        return UnsupportedMouse(pid: pid, name: controller.deviceName ?? "雷蛇鼠标", canControl: true)
     }
 
     /// The connected mouse if a report would still help, else one plugged in that the app can't
@@ -1005,7 +1033,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
     private var unsupportedMouse: UnsupportedMouse? {
         if controller.connected, let pid = controller.deviceID {
             guard RazerDevices.needsReport(pid: pid) else { return nil }
-            return UnsupportedMouse(pid: pid, name: controller.deviceName ?? "Razer Mouse", canControl: true)
+            return UnsupportedMouse(pid: pid, name: controller.deviceName ?? "雷蛇鼠标", canControl: true)
         }
         return SupportPrompt.mouseWithoutAccess(among: razerMiceOnUSB,
                                                 accessGranted: DeviceTestModel.inputMonitoringGranted)
@@ -1045,7 +1073,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
 
     // MARK: - NSPopoverDelegate
 
-    func popoverDidShow(_ notification: Notification) {
+    func popoverDidShow(_ notification: Notification) { controlsOpened() }
+    private func controlsOpened() {
         controller.setPopoverVisible(true)
         HolidayPopover.didShow()
         // Re-reads each accessory's brightness and charge: a keyboard's own keys change the
@@ -1057,7 +1086,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
         // always make the app active (it may already be), so this doesn't wait for that.
         remapper.refreshAccessibility(prompt: false)
     }
-    func popoverDidClose(_ notification: Notification) {
+    func popoverDidClose(_ notification: Notification) { controlsClosed() }
+    private func controlsClosed() {
         controller.setPopoverVisible(false)
         accessories.setPopoverVisible(false)
         HolidayPopover.didClose()
@@ -1111,7 +1141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
     /// click that said to stay, and the window went behind the app from before. Left on if the
     /// popover is open again.
     private func stopWatchingForWindowClicks() {
-        guard !popover.isShown, let windowClickMonitor else { return }
+        guard !controlsVisible, let windowClickMonitor else { return }
         NSEvent.removeMonitor(windowClickMonitor)
         self.windowClickMonitor = nil
     }
@@ -1122,7 +1152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
     // idle: only while a click is held after the popover closes, every 0.2 s until it's let go.
     private func returnFocusAfterPopover() {
         let previous = appBeforePopover.flatMap { $0.isTerminated ? nil : $0 }
-        let popoverWindow = popover.contentViewController?.view.window
+        let popoverWindow = dashboard.isVisible ? dashboard : popover.contentViewController?.view.window
         let somethingNewOnScreen = NSApp.windows.contains {
             $0.isVisible && $0 !== popoverWindow && !windowsBeforePopover.contains(ObjectIdentifier($0))
         }
@@ -1130,14 +1160,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
             appMenuOpen: appMenuOpen,
             menuClickHeld: PopoverFocusReturn.menuClickHeld(pressedButtons: NSEvent.pressedMouseButtons,
                                                             control: NSEvent.modifierFlags.contains(.control)),
-            popoverShown: popover.isShown,
+            popoverShown: controlsVisible,
             windowOpened: windowRequested || somethingNewOnScreen,
             // Still there: an alert answered along the way is gone, and leaves nowhere to stay.
             windowClicked: clickedWindow?.isVisible == true,
             appIsActive: NSApp.isActive,
             hasPreviousApp: previous != nil))
         switch verdict {
-        case .wait where !appMenuOpen && !popover.isShown:
+        case .wait where !appMenuOpen && !controlsVisible:
             // Only a held click is keeping it: a menu may open when it lets go, or nothing may,
             // when it's released off the icon. Look again shortly rather than leave focus here.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.returnFocusAfterPopover() }
@@ -1168,6 +1198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
     /// the ordinary update card, so a broken auto-install can't quietly strand anyone on an
     /// old version.
     private func autoInstallIfEnabled(available: String? = nil) {
+        guard Bundle.main.object(forInfoDictionaryKey: "MacBasiliskCustomBuild") as? Bool != true else { return }
         let conditions = AutoInstallPolicy.Conditions(
             availableVersion: available ?? updateChecker.latestVersion,
             enabled: updateChecker.autoInstallEnabled,
@@ -1177,7 +1208,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
             // any window the app has open, because an install ends in a relaunch. Asked of
             // every window rather than a named one — enumerating them here is what left the
             // About window exposed the moment it was added.
-            popoverVisible: popover.isShown || isShowingAWindow,
+            popoverVisible: controlsVisible || isShowingAWindow,
             dismissedVersion: updateChecker.dismissedVersion)
         // The policy returns the version it approved rather than a Bool: it records the
         // attempt as part of deciding, so a caller that had to re-unwrap afterwards could
@@ -1212,6 +1243,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
     /// back: whatever the user just moved to wins.
     func applicationDidResignActive(_ notification: Notification) {
         appBeforePopover = nil
+        dashboard.dismiss()
     }
 
     /// A device test step may have the mouse dark, red, or at a test DPI, and puts it back when
@@ -1269,11 +1301,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
     /// So nothing here watches `effectiveAppearance`, on purpose. Setting the image makes
     /// AppKit report that property as changed whether or not it did, and a watcher that sets
     /// the image in response never stops (issue #25).
+    private static let basiliskIcon = MenuBarIcon.basilisk()
     private static let idleIcon = MenuBarIcon.mouse(pointSize: 21, razerCutout: false)
     private static let chargingIcon = MenuBarIcon.mouse(pointSize: 21, razerCutout: false, charging: true)
 
     private func menuBarIcon(charging: Bool) -> NSImage {
         if charging { return Self.chargingIcon }
+        if let pid = controller.deviceID, pid == 0x00BA || pid == 0x00B9 { return Self.basiliskIcon }
         // The tree only stands in for the plain icon: charging and a disconnected mouse keep
         // the marks they mean.
         let holiday = Holiday.shared

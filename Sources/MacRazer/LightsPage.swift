@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import SwiftUI
@@ -21,9 +22,9 @@ struct SeparateLightsButton: View {
                 .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .help("Set each light")
-        .accessibilityLabel("Set each light")
-        .accessibilityValue(differ ? "Lights are at different levels" : "")
+        .help("分区调节")
+        .accessibilityLabel("分区调节")
+        .accessibilityValue(differ ? "各区域亮度不同" : "")
     }
 }
 
@@ -48,7 +49,7 @@ struct LightsPage: View {
         VStack(spacing: 10) {
             HStack(spacing: 10) {
                 BackButton(action: onBack)
-                Text("Lights").font(.system(size: 16, weight: .semibold))
+                Text("灯光").font(.system(size: 16, weight: .semibold))
                 Spacer()
                 if lights.differ { matchAllButton }
             }
@@ -75,7 +76,7 @@ struct LightsPage: View {
 
     private var matchAllButton: some View {
         Button { onMatchAll(lights.brightest) } label: {
-            Text(verbatim: "Match all (\(lights.brightest)%)")
+            Text(verbatim: "统一亮度（\(lights.brightest)%）")
                 .font(.system(size: 12, weight: .medium)).monospacedDigit()
                 .padding(.horizontal, 10).padding(.vertical, 4)
                 .background(Color.primary.opacity(0.12), in: Capsule())
@@ -85,7 +86,7 @@ struct LightsPage: View {
         .buttonStyle(.plain)
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.45)
-        .help("Set every light to the brightest one's level")
+        .help("全部设为最亮区域的亮度")
     }
 
     private func row(_ light: SeparateLight) -> some View {
@@ -104,7 +105,7 @@ struct LightsPage: View {
             }
             .accessibilityHidden(true)
             BrightnessSlider(value: Binding(get: { value(light) }, set: { sliders.move(light.led, to: $0) }),
-                             label: "\(light.place.title) brightness") {
+                             label: "\(light.place.title)亮度") {
                 if sliders.letGo(light, at: $0) { onSet(light.led, $0) }
             }
         }

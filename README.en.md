@@ -1,0 +1,31 @@
+# MacBasilisk V3X
+
+[简体中文](README.md) · [Privacy](PRIVACY.md) · [Report an issue](https://github.com/liuru96/MacBasilisk-V3X/issues)
+
+A native macOS menu bar utility for the **Razer Basilisk V3 X HyperSpeed**. This independent fork of [MacRazer](https://github.com/SorcRR/MacRazer) is maintained by liuru96. It is unaffiliated with Razer. The interface is primarily Simplified Chinese. No Synapse installation is required.
+
+<p align="center"><img src=".github/screenshots/basilisk.png" width="345" alt="Battery and sensitivity controls"></p>
+
+Check battery history, estimated runtime and available lighting controls. Select a button on the top or side diagram to assign middle click or buttons 4 and 5. Left and right clicks are reserved. Trigger and battery bay labels are informational. Bluetooth does not offer polling rate adjustment. If DPI is read-only, use the physical DPI button. Features depend on firmware and transport.
+
+![Button mapping with simulated data](.github/screenshots/mapping.png)
+
+Screens use simulated data and programmatically drawn diagrams. This is a source preview, without a notarized binary release.
+
+## Build
+
+Use Xcode 26 or newer with the macOS 26 SDK. Deployment target is macOS 13. Older systems use fallback controls. Compatibility across all OS and firmware versions has not been verified.
+
+```sh
+git clone https://github.com/liuru96/MacBasilisk-V3X.git
+cd MacBasilisk-V3X
+swift test
+./Scripts/build-app.sh
+open "MacBasilisk V3X.app"
+```
+
+The script builds for Apple Silicon and Intel. Quit other mouse utilities first. Back up any app with the same name. This fork has a separate bundle identifier and storage directory. Settings and permissions do not migrate automatically. Review [permission implications](PRIVACY.md) before enabling global mapping.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md), [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). This fork retains the upstream GPL v2 license and per-file licensing notices, including attribution for protocol work from [OpenRazer](https://github.com/openrazer/openrazer).
+
+The GitHub Sponsor button and in-app upstream donation links support SorcRR, the author of MacRazer.

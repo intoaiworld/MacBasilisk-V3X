@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import Foundation
@@ -57,7 +58,7 @@ final class CrashReportModel: ObservableObject {
     /// What the window says when Send fails, as the other report windows say it. This one
     /// has no GitHub button, so it doesn't point to one.
     static func sendFailure(_ outcome: DeviceReportSender.Outcome) -> String {
-        DeviceTestView.sendFailure(outcome, emailHint: "email it to us at \(ProjectLinks.contactEmail)",
+        DeviceTestView.sendFailure(outcome, emailHint: "review it for private information before posting to \(ProjectLinks.contactEmail)",
                                    offersGitHub: false)
     }
     /// An email with the report in it, for when Send fails: what they wrote, then the report

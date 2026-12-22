@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import AppKit
@@ -14,10 +15,10 @@ enum PopoverTheme: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .system: return "System"
-        case .dark: return "Dark"
-        case .light: return "Light"
-        case .razerGreen: return "Razer Green"
+        case .system: return "跟随系统"
+        case .dark: return "深色"
+        case .light: return "浅色"
+        case .razerGreen: return "雷蛇绿"
         }
     }
 }
@@ -81,7 +82,12 @@ final class AppearanceSettings: ObservableObject {
 
     /// The app's one instance. The window controllers reach it here rather than having it
     /// threaded through every initializer; tests make their own with a scratch defaults suite.
-    static let shared = AppearanceSettings()
+    static let shared: AppearanceSettings = {
+        if Bundle.main.object(forInfoDictionaryKey: "MacBasiliskCustomBuild") as? Bool == true {
+            UserDefaults.standard.register(defaults:[glassKey:true])
+        }
+        return AppearanceSettings()
+    }()
 
     private let defaults: UserDefaults
 

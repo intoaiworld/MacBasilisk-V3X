@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import IOKit.hid
@@ -46,7 +47,7 @@ final class DeviceReportOutputTests: XCTestCase {
         XCTAssertTrue(text.contains("> Side buttons feel great"))
         XCTAssertTrue(text.contains("on your clipboard"))
         XCTAssertFalse(text.contains("```json"), "the report itself never goes in the link")
-        XCTAssertTrue(url.absoluteString.hasPrefix("https://github.com/SorcRR/MacRazer/issues/new?"))
+        XCTAssertTrue(url.absoluteString.hasPrefix("https://github.com/liuru96/MacBasilisk-V3X/issues/new?"))
         let title = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "title" }?.value
         XCTAssertEqual(title, "New mouse: 2 of 3 passed: Razer Naga V3 Pro (0x00C4)")
 

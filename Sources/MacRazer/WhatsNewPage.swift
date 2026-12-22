@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import SwiftUI
@@ -29,7 +30,7 @@ struct WhatsNewPage: View {
                 // The same back control as every other sub-page, so navigation looks and
                 // behaves (Esc included) the same wherever the popover is.
                 BackButton(action: onBack)
-                Text("What's new in \(version)").font(.system(size: 13, weight: .semibold))
+                Text("\(version) 更新内容").font(.system(size: 13, weight: .semibold))
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 12)
@@ -48,7 +49,7 @@ struct WhatsNewPage: View {
                 Button(action: onUpdate) {
                     HStack(spacing: 6) {
                         Image(systemName: canInstallInPlace ? "arrow.triangle.2.circlepath" : "arrow.down.to.line")
-                        Text(canInstallInPlace ? "Update & Restart" : "Download")
+                        Text(canInstallInPlace ? "更新并重启" : "下载")
                     }
                     .font(.system(size: 11.5, weight: .medium))
                     .frame(maxWidth: .infinity)
@@ -81,7 +82,7 @@ struct ReleaseNotesList: View {
                 }
                 notesBlock(release.notes)
             }
-            Link("Full release notes", destination: ProjectLinks.latestRelease)
+            Link("完整更新说明", destination: ProjectLinks.latestRelease)
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(Color.razerGreenText)
         }

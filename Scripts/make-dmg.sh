@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Package "MacRazer.app" into a drag-to-install DMG for distribution.
+# Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
+# Package "MacBasilisk V3X.app" into a drag-to-install DMG for distribution.
 #
-#   ./Scripts/make-dmg.sh            # builds the app, then writes ./dist/MacRazer.dmg
-#                                     # plus a versioned copy, e.g. ./dist/MacRazer-0.1.5.dmg
+#   ./Scripts/make-dmg.sh            # builds the app, then writes ./dist/MacBasilisk-V3X.dmg
+#                                     # plus a versioned copy, e.g. ./dist/MacBasilisk-V3X-0.1.5.dmg
 #
-# Both files have identical contents. "MacRazer.dmg" is the canonical name everything downloads
+# Both files have identical contents. "MacBasilisk-V3X.dmg" is the canonical name everything downloads
 # by: the website and README/CONTRIBUTING through GitHub's /releases/latest/download/<name>
 # shortcut, and the in-app updater from /releases/download/v<version>/<name>, the exact release
 # it announced. Both only work if the filename is the same on every release, so it must keep
@@ -19,10 +20,10 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-APP="MacRazer.app"
-VOLNAME="MacRazer"
+APP="MacBasilisk V3X.app"
+VOLNAME="MacBasilisk V3X"
 OUT_DIR="dist"
-OUT_DMG="${OUT_DIR}/MacRazer.dmg"
+OUT_DMG="${OUT_DIR}/MacBasilisk-V3X.dmg"
 
 echo "▸ Building ${APP}…"
 ./Scripts/build-app.sh
@@ -30,7 +31,7 @@ echo "▸ Building ${APP}…"
 # The app's own version: "0.8.0-dev" for any build but release.sh's (build-app.sh), so a test
 # DMG is never named like the release.
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${APP}/Contents/Info.plist")"
-VERSIONED_DMG="${OUT_DIR}/MacRazer-${VERSION}.dmg"
+VERSIONED_DMG="${OUT_DIR}/MacBasilisk-V3X-${VERSION}.dmg"
 
 echo "▸ Staging DMG contents…"
 STAGE="$(mktemp -d)"

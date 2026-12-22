@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import XCTest
@@ -98,9 +99,9 @@ final class DeviceTestFlowTests: XCTestCase {
     }
 
     func testTheSkipQuestionNamesTheStep() {
-        XCTAssertTrue(DeviceTestView.skipMessage(for: RazerFeature.polling).hasPrefix("We don't have polling rate data"))
-        XCTAssertTrue(DeviceTestView.skipMessage(for: RazerFeature.dpi).hasPrefix("We don't have DPI data"))
-        XCTAssertTrue(DeviceTestView.skipMessage(for: RazerFeature.lighting).hasPrefix("We don't have lighting data"))
+        XCTAssertTrue(DeviceTestView.skipMessage(for: RazerFeature.polling).hasPrefix("此鼠标尚无回报率数据"))
+        XCTAssertTrue(DeviceTestView.skipMessage(for: RazerFeature.dpi).hasPrefix("此鼠标尚无DPI数据"))
+        XCTAssertTrue(DeviceTestView.skipMessage(for: RazerFeature.lighting).hasPrefix("此鼠标尚无灯光数据"))
     }
 
     /// Which intro each kind of mouse gets, from the registry.

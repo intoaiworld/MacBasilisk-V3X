@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import Foundation
@@ -50,31 +51,28 @@ enum ElsewhereLinks {
 }
 
 enum ProjectLinks {
-    static let repo = URL(string: "https://github.com/SorcRR/MacRazer")!
-    /// The homepage, served by Cloudflare from the private Worker repository. GitHub Pages still
-    /// serves docs/, which only redirects the old sorcrr.github.io/MacRazer/ address here, so
-    /// older builds' links keep working.
-    static let site = URL(string: "https://macrazer.com/")!
+    static let repo = URL(string: "https://github.com/liuru96/MacBasilisk-V3X")!
+    static let site = repo
     static let tip = URL(string: "https://ko-fi.com/sorcrr")!
     static let developer = URL(string: "https://github.com/SorcRR")!
-    /// The homepage's section on usage stats: what's sent, and how to delete it.
-    static let privacy = URL(string: "https://macrazer.com/#privacy")!
+    /// Privacy notice maintained by this fork.
+    static let privacy = URL(string: "https://github.com/liuru96/MacBasilisk-V3X/blob/master/PRIVACY.md")!
 
     static let issues = repo.appendingPathComponent("issues")
     /// Where a report goes when Send can't: offline, over the daily cap, or refused.
-    static let contactEmail = "contact@macrazer.com"
+    static let contactEmail = issues.absoluteString
     /// The longest email link offered. Mail apps differ in how much of a link they take, and
     /// some open nothing past a few thousand characters. Measured on the link itself, after
     /// percent-encoding, which can triple a report full of quotes, braces and line breaks.
     static let maxMailLink = 6000
 
-    /// A new email to `contactEmail`, started with `subject` and `body`. A body too long for
+    /// An unaddressed draft started with `subject` and `body`. A body too long for
     /// `maxLength` is cut, whole characters at a time, and says so.
     static func mail(subject: String, body: String = "", maxLength: Int = maxMailLink) -> URL {
         func link(_ body: String) -> URL {
             var components = URLComponents()
             components.scheme = "mailto"
-            components.path = contactEmail
+            components.path = "" // No private inbox. Never prefill the upstream author.
             components.queryItems = [URLQueryItem(name: "subject", value: subject)]
                 + (body.isEmpty ? [] : [URLQueryItem(name: "body", value: body)])
             return components.url!
@@ -104,9 +102,9 @@ enum ProjectLinks {
     /// it did not, the card having been restored from preferences at launch or read from a
     /// cache older than the field, the tag is rebuilt as `v<version>`, which is how
     /// `Scripts/release.sh` tags every release. `Scripts/make-dmg.sh` keeps the asset named
-    /// `MacRazer.dmg` on every release.
+    /// `MacBasilisk-V3X.dmg` on every release.
     static func dmg(forVersion version: String, tag: String? = nil) -> URL {
-        repo.appendingPathComponent("releases/download/\(tag ?? "v\(version)")/MacRazer.dmg")
+        repo.appendingPathComponent("releases/download/\(tag ?? "v\(version)")/MacBasilisk-V3X.dmg")
     }
     /// The list, not `releases/latest`. The app shows the span between the version you are on
     /// and the one you are getting, and one release cannot describe a span.
@@ -119,7 +117,7 @@ enum ProjectLinks {
     /// `releases/latest` filtered drafts and prereleases on GitHub's side. The list does not,
     /// so that rule now lives in `ReleaseSpan` where it can be tested.
     static let releasesAPI =
-        URL(string: "https://api.github.com/repos/SorcRR/MacRazer/releases?per_page=20")!
+        URL(string: "https://api.github.com/repos/liuru96/MacBasilisk-V3X/releases?per_page=20")!
 
     // Upstream, credited in the About window and NOTICE.md.
     static let openRazer = URL(string: "https://github.com/openrazer/openrazer")!

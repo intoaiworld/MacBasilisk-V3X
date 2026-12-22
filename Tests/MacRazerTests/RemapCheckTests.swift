@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import CoreGraphics
@@ -45,9 +46,9 @@ final class RemapCheckTests: XCTestCase {
     func testTheWarningNamesWhatCanTakeTheButtons() {
         XCTAssertNil(DeviceTestView.softwareWarning(.init()))
         let razer = DeviceTestView.softwareWarning(.init(razer: ["Razer Synapse", "RzUpdater"]))
-        XCTAssertEqual(razer, "Razer software is running: Razer Synapse and RzUpdater. It can take over the side buttons, so MacRazer may not see them. Quit it and press the buttons again.")
+        XCTAssertEqual(razer, "Razer software is running: Razer Synapse and RzUpdater. It can take over the side buttons, so MacBasilisk V3X may not see them. Quit it and press the buttons again.")
         XCTAssertEqual(DeviceTestView.softwareWarning(.init(mouseTaps: ["BetterTouchTool"])),
-                       "BetterTouchTool also watches mouse buttons and can catch them before MacRazer does.")
+                       "BetterTouchTool also watches mouse buttons and can catch them before MacBasilisk V3X does.")
         for text in [razer!] { XCTAssertFalse(text.contains("\u{2014}"), "no em dashes in user-facing text") }
     }
 

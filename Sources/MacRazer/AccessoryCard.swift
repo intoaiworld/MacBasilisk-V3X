@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import SwiftUI
@@ -10,14 +11,14 @@ import MacRazerHoliday
 /// (SwiftUI .red is a warm orange-red; .green duplicated razerGreen). Each carries its
 /// spoken/tooltip name.
 let lightingSwatches: [(name: String, color: Color)] = [
-    ("Red", .swatchRed),
-    ("Orange", Color(red: 1.0, green: 0.5, blue: 0.0)),
-    ("Yellow", .swatchYellow),
-    ("Green", .razerGreen),
-    ("Cyan", .swatchCyan),
-    ("Blue", .swatchBlue),
-    ("Purple", Color(red: 0.6, green: 0.2, blue: 1.0)),
-    ("Pink", Color(red: 1.0, green: 0.2, blue: 0.65)),
+    ("红色", .swatchRed),
+    ("橙色", Color(red: 1.0, green: 0.5, blue: 0.0)),
+    ("黄色", .swatchYellow),
+    ("绿色", .razerGreen),
+    ("青色", .swatchCyan),
+    ("蓝色", .swatchBlue),
+    ("紫色", Color(red: 0.6, green: 0.2, blue: 1.0)),
+    ("粉色", Color(red: 1.0, green: 0.2, blue: 0.65)),
 ]
 
 /// A real button rather than a tap gesture on a circle, so it reaches VoiceOver and
@@ -62,8 +63,8 @@ struct CustomColorWell: View {
             .overlay(Circle().strokeBorder(Color.primary.opacity(0.15), lineWidth: 0.5))
         }
         .buttonStyle(.plain)
-        .help("Pick any colour")
-        .accessibilityLabel("Custom colour")
+        .help("选择任意颜色")
+        .accessibilityLabel("自定义颜色")
     }
 }
 
@@ -82,7 +83,7 @@ struct WaveSpeedSlider: View {
             .tint(.razerGreen)
             .controlSize(.small)
             .holidaySliderStripes(value)
-            .accessibilityLabel("Wave speed")
+            .accessibilityLabel("波浪速度")
             .accessibilityValue(WaveSpeed.spokenValue(fromFraction: value))
             .scrollAdjusts($value, in: 0...1, onCommit: onCommit)
             Image(systemName: "hare.fill").font(.system(size: 11)).foregroundStyle(.secondary)
@@ -94,7 +95,7 @@ struct WaveSpeedSlider: View {
 struct BrightnessSlider: View {
     @Binding var value: Double
     /// For VoiceOver: which light, where there's a slider for each.
-    var label = "Brightness"
+    var label = "亮度"
     let onCommit: (Int) -> Void
 
     var body: some View {
@@ -123,8 +124,8 @@ struct UntestedBadge: View {
         if let onTest {
             Button(action: onTest) { tag(icon: true) }
                 .buttonStyle(.plain)
-                .help("Test its lighting. You can send us the result.")
-                .accessibilityLabel("Untested. Test its lighting")
+                .help("测试灯光。")
+                .accessibilityLabel("未经测试，请测试灯光。")
         } else {
             tag(icon: false)
                 .help("Shares a tested model's commands, but nobody has tried MacRazer on this one yet.")
@@ -134,7 +135,7 @@ struct UntestedBadge: View {
     private func tag(icon: Bool) -> some View {
         HStack(spacing: 3) {
             if icon { Image(systemName: "play.circle.fill").font(.system(size: 9, weight: .semibold)) }
-            Text("UNTESTED").font(.system(size: 9, weight: .semibold))
+            Text("未经测试").font(.system(size: 9, weight: .semibold))
         }
         .foregroundStyle(Color.batteryMid)
         .padding(.horizontal, 5)
@@ -201,7 +202,7 @@ struct AccessoryBatteryLabel: View {
 struct AccessoryCard: View {
     @ObservedObject var accessory: AccessoryController
     /// A mouse is there to follow. Without one the switch goes and the card's own controls
-    /// come back, so a "Follow mouse" left on can't hide them.
+    /// come back, so a "跟随鼠标" left on can't hide them.
     let hasMouse: Bool
     /// What the mouse's light shows, for the icon and the dot while following it.
     let mouseGlow: AccessoryIcon.Glow
@@ -282,7 +283,7 @@ struct AccessoryCard: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
                     Text(info.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                    // Opens the test, as the open card's "Test it" does, and on the same terms.
+                    // Opens the test, as the open card's "测试" does, and on the same terms.
                     // This copy only holds its place: the button is laid over it from `body`.
                     if !info.verified && accessory.canWrite {
                         UntestedBadge(onTest: {})
@@ -337,8 +338,8 @@ struct AccessoryCard: View {
     }
 
     private var subtitle: String {
-        if accessory.leftToSynapse { return "Colours set by Synapse" }
-        if following { return "Following mouse" }
+        if accessory.leftToSynapse { return "颜色由 Synapse 设置" }
+        if following { return "跟随鼠标" }
         return summary
     }
 
@@ -347,8 +348,8 @@ struct AccessoryCard: View {
     private var summary: String {
         let pct = Int(brightness)
         guard let effect = accessory.lighting.effect else { return "\(pct)%" }
-        if pct == 0 || effect == .off { return "Off" }
-        return "\(effect.rawValue) · \(pct)%"
+        if pct == 0 || effect == .off { return "关闭" }
+        return "\(effect.displayName) · \(pct)%"
     }
 
     @ViewBuilder private var controls: some View {
@@ -357,9 +358,9 @@ struct AccessoryCard: View {
                 Image(systemName: "computermouse")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
-                Text("Follow mouse").font(.system(size: 11.5))
+                Text("跟随鼠标").font(.system(size: 11.5))
                 Spacer(minLength: 6)
-                Toggle("Follow mouse", isOn: $accessory.followsMouse)
+                Toggle("跟随鼠标", isOn: $accessory.followsMouse)
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .tint(.razerGreen)
@@ -375,7 +376,7 @@ struct AccessoryCard: View {
         // nil (never set from MacRazer) shows no segment picked rather than a guess.
         Picker("", selection: Binding(get: { accessory.lighting.effect },
                                       set: { if let e = $0 { accessory.setEffect(e) } })) {
-            ForEach(info.effects) { Text($0.rawValue).tag(Optional($0)) }
+            ForEach(info.effects) { Text($0.displayName).tag(Optional($0)) }
         }
         .pickerStyle(.segmented)
         .controlSize(.small)
@@ -399,7 +400,7 @@ struct AccessoryCard: View {
             Spacer(minLength: 0)
         }
         if info.verified, let effect = accessory.lighting.effect, !info.isTested(effect) {
-            Label("\(effect.rawValue) hasn't been tried on this \(info.kind.label.lowercased()) yet.",
+            Label("\(effect.displayName) hasn't been tried on this \(info.kind.label.lowercased()) yet.",
                   systemImage: "questionmark.circle")
                 .font(.system(size: 10.5))
                 .foregroundStyle(.secondary)
@@ -418,9 +419,9 @@ struct AccessoryCard: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 6)
-            Button("Test it", action: onTest)
+            Button("测试", action: onTest)
                 .controlSize(.small)
-                .help("A short test of its lighting. You can send us the result.")
+                .help("快速测试灯光")
         }
     }
 
@@ -434,14 +435,14 @@ struct AccessoryCard: View {
     private var synapseToggleRow: some View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Use MacRazer").font(.system(size: 11.5, weight: .medium))
+                Text("使用 MacBasilisk V3X").font(.system(size: 11.5, weight: .medium))
                 Text("Razer Synapse is running and may change this \(info.kind.label.lowercased())'s colours.")
                     .font(.system(size: 11))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 6)
-            Toggle("Use MacRazer", isOn: Binding(get: { accessory.owner == .macRazer },
+            Toggle("使用 MacBasilisk V3X", isOn: Binding(get: { accessory.owner == .macRazer },
                                                  set: { accessory.choose($0 ? .macRazer : .synapse) }))
                 .labelsHidden()
                 .toggleStyle(.switch)

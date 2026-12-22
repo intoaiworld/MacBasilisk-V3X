@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import Foundation
@@ -133,7 +134,7 @@ public final class Holiday: ObservableObject {
     /// How many times the banner may show without an answer before it settles as kept.
     static let bannerShowsBeforeIgnored = 3
 
-    public init(defaults: UserDefaults = UserDefaults(suiteName: "MacRazer.holiday") ?? .standard,
+    public init(defaults: UserDefaults = UserDefaults(suiteName: "io.github.liuru96.macbasilisk-v3x.holiday") ?? .standard,
                 calendar: Calendar = HolidaySeason.calendar, now: @escaping () -> Date = Date.init,
                 watchSystem: Bool = true, stillness: (() -> Bool)? = nil) {
         self.defaults = defaults
@@ -333,7 +334,7 @@ public final class Holiday: ObservableObject {
     /// midnight, on wake, and after every choice.
     public func refresh() {
         let phase = HolidaySeason.phase(of: now(), calendar: calendar)
-        let on = stored(Bool.self, "decorationsOn") ?? true
+        let on = stored(Bool.self, "decorationsOn") ?? (Bundle.main.object(forInfoDictionaryKey: "MacBasiliskCustomBuild") as? Bool != true)
         let allowed = stored(Bool.self, "remoteAllowed") ?? true
         let festive = phase != nil && on && allowed
         if self.phase != phase { self.phase = phase }

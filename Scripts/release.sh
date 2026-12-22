@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 # Cut a release: bump the version everywhere it is recorded, close off the changelog, build
 # the DMGs, and check the result is self-consistent.
 #
@@ -108,13 +109,6 @@ version_gt() {
 version_gt "${VERSION}" "${CURRENT}" \
     || fail "${VERSION} is not newer than the current ${CURRENT}; the updater would refuse it"
 
-# A release without the Worker would ship with Send and the usage stats hidden, which only
-# shows once people have it. Checked here, before anything is edited or built.
-WORKER_DOMAIN="$(./Scripts/worker-domain.sh)" || fail "fix DOMAIN in your settings file first"
-if [ -z "${WORKER_DOMAIN}" ] && [ "${MACRAZER_RELEASE_WITHOUT_WORKER:-0}" != "1" ]; then
-    fail "no Worker address (DOMAIN in ~/.config/macrazer-reports/settings.env), so Send and usage stats would be hidden. The Worker is maintainer-only (setup in the private SorcRR/macrazer-worker repo); anyone else releasing a build should re-run with MACRAZER_RELEASE_WITHOUT_WORKER=1"
-fi
-
 [ -z "$(git status --porcelain)" ] \
     || fail "working tree is dirty — commit or stash first, so the release diff is only the release"
 
@@ -198,18 +192,11 @@ MACRAZER_RELEASE_BUILD=1 ./Scripts/make-dmg.sh
 # --- Verify -------------------------------------------------------------------------------
 # The point of the whole script: prove the artifact actually carries the version being tagged.
 
-BUILT="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' MacRazer.app/Contents/Info.plist)"
+BUILT="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "MacBasilisk V3X.app/Contents/Info.plist")"
 [ "${BUILT}" = "${VERSION}" ] \
     || fail "built app reports ${BUILT}, not ${VERSION} — do not tag this"
 
-# And the build really carries it, the way the checks above know the version is right.
-if [ -n "${WORKER_DOMAIN}" ]; then
-    WORKER="$(/usr/libexec/PlistBuddy -c 'Print :MacRazerWorkerURL' MacRazer.app/Contents/Info.plist 2>/dev/null || true)"
-    [ "${WORKER}" = "https://${WORKER_DOMAIN}" ] \
-        || fail "built app's Worker address is '${WORKER}', not https://${WORKER_DOMAIN}; do not tag this"
-fi
-
-for asset in "dist/MacRazer.dmg" "dist/MacRazer-${VERSION}.dmg"; do
+for asset in "dist/MacBasilisk-V3X.dmg" "dist/MacBasilisk-V3X-${VERSION}.dmg"; do
     [ -f "${asset}" ] || fail "expected ${asset} — make-dmg.sh did not produce it"
 done
 
@@ -224,14 +211,12 @@ echo "    git tag v${VERSION} && git push origin v${VERSION}"
 echo "    \$EDITOR ${NOTES}"
 echo "    ./Scripts/release-notes.sh --check ${NOTES}"
 echo "    gh release create v${VERSION} \\"
-echo "      dist/MacRazer.dmg dist/MacRazer-${VERSION}.dmg \\"
+echo "      dist/MacBasilisk-V3X.dmg dist/MacBasilisk-V3X-${VERSION}.dmg \\"
 echo "      --title 'v${VERSION}' --notes-file ${NOTES}"
 echo
-echo "  Attach BOTH assets: the in-app updater fetches the fixed 'MacRazer.dmg' name, and the"
+echo "  Attach BOTH assets: the in-app updater fetches the fixed 'MacBasilisk-V3X.dmg' name, and the"
 echo "  versioned copy is what makes the Releases page self-describing."
 echo
 echo "  Edit ${NOTES} first — it is a draft of the mechanical parts (every entry, everyone"
 echo "  credited, the install note), not the finished copy. The app shows this text."
 echo
-echo "  Then update the website, which lives in the private macrazer-worker repo: softwareVersion"
-echo "  in site/public/index.html, plus anything the release changes, then npm run site:deploy."

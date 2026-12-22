@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import Foundation
@@ -83,7 +84,7 @@ struct CrashReport: Codable, Equatable {
 enum CrashReportParser {
     /// The packaged app's bundle ID. A `swift run` build crashes under the same process name
     /// with no bundle, and those are the developer's own, not reports to offer.
-    static let bundleID = "com.macrazer.menubar"
+    static let bundleID = "io.github.liuru96.macbasilisk-v3x"
     /// `bug_type` for a crash. Hangs and resource reports are other numbers and other formats.
     static let crashBugType = "309"
     /// The deepest stack worth sending. A crash is nearly always in the top few frames, and
@@ -306,7 +307,7 @@ struct CrashLogScanner {
         return reports.first.map { ($0, reports.count) }
     }
 
-    /// `MacRazer-*.ips` written after `since`, oldest first.
+    /// `MacBasilisk V3X-*.ips` written after `since`, oldest first.
     func newCrashFiles(since: Date) -> [(url: URL, date: Date)] {
         directories.flatMap { dir -> [(url: URL, date: Date)] in
             let entries = (try? FileManager.default.contentsOfDirectory(
@@ -314,7 +315,7 @@ struct CrashLogScanner {
                 options: [.skipsHiddenFiles])) ?? []
             return entries.compactMap { url in
                 let name = url.lastPathComponent
-                guard name.hasPrefix("MacRazer-"), name.hasSuffix(".ips"),
+                guard name.hasPrefix("MacBasilisk V3X-"), name.hasSuffix(".ips"),
                       let date = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?
                         .contentModificationDate,
                       date > since

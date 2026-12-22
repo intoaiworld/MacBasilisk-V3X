@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import SwiftUI
@@ -16,7 +17,7 @@ struct CrashReportView: View {
             header
             Divider()
             if model.state == .sent {
-                Text("Thanks. The report was sent, and it helps more than you'd think.")
+                Text("感谢反馈，报告已发送。")
                     .font(.system(size: 12.5)).fixedSize(horizontal: false, vertical: true)
             } else {
                 summary
@@ -38,7 +39,7 @@ struct CrashReportView: View {
             }
             .frame(width: 56, height: 56)
             VStack(alignment: .leading, spacing: 3) {
-                Text("MacRazer quit unexpectedly").font(.system(size: 20, weight: .semibold))
+                Text("MacBasilisk V3X 意外退出").font(.system(size: 20, weight: .semibold))
                 Text(subtitle)
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -48,17 +49,17 @@ struct CrashReportView: View {
     }
 
     private var subtitle: String {
-        let ask = "Sending the crash report helps get it fixed."
-        return model.count > 1 ? "It quit \(model.count) times. This is the most recent. \(ask)" : ask
+        let ask = "发送崩溃报告有助于修复问题。"
+        return model.count > 1 ? "已意外退出 \(model.count) 次，这是最近一次的报告。\(ask)" : ask
     }
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: 6) {
-            row("Version", "\(model.report.appVersion) (\(model.report.build))")
+            row("版本", "\(model.report.appVersion) (\(model.report.build))")
             row("macOS", model.report.os)
-            if let exception = model.report.exception { row("Problem", exception) }
-            if let place = model.whereItCrashed { row("Where", place) }
-            ClickableDisclosure("Show exactly what's sent") {
+            if let exception = model.report.exception { row("问题", exception) }
+            if let place = model.whereItCrashed { row("位置", place) }
+            ClickableDisclosure("查看完整发送内容") {
                 ScrollView {
                     Text(CrashReportOutput.json(model.finalReport()))
                         .font(.system(size: 10, design: .monospaced))
@@ -68,7 +69,7 @@ struct CrashReportView: View {
                 .frame(height: 130)
             }
             .font(.system(size: 11))
-            note("Your account name and anything that identifies this Mac are left out.")
+            note("不包含账户名或可识别此设备的信息。")
         }
     }
 
@@ -76,8 +77,8 @@ struct CrashReportView: View {
         VStack(alignment: .leading, spacing: 8) {
             TextEditor(text: Binding(get: { model.comment },
                                      set: { model.comment = String($0.prefix(DeviceReportOutput.maxComment)) }))
-                .editorBox(placeholder: "What were you doing when it quit? (optional)", isEmpty: model.comment.isEmpty)
-            TextField("Email, if you'd like a reply (optional)", text: $model.replyEmail)
+                .editorBox(placeholder: "退出前你正在做什么？（可选）", isEmpty: model.comment.isEmpty)
+            TextField("如需回复，请填写邮箱（可选）", text: $model.replyEmail)
                 .inputBox()
             if let problem = model.emailProblem { warning(problem) }
             if case .failed(let message) = model.state { reportSendFailure(message, mail: model.mailInstead) }
@@ -87,16 +88,16 @@ struct CrashReportView: View {
     private var footer: some View {
         HStack {
             if model.state != .sent {
-                Button("Don't Ask Again", action: onDontAskAgain)
+                Button("不再询问", action: onDontAskAgain)
                     .buttonStyle(.plain).font(.system(size: 11.5)).foregroundStyle(.secondary)
             }
             Spacer()
             if model.state == .sent {
-                Button("Done", action: onDone)
+                Button("完成", action: onDone)
                     .keyboardShortcut(.defaultAction)
                     .buttonStyle(RazerProminentButtonStyle())
             } else {
-                Button("Don't Send", action: onDone)
+                Button("不发送", action: onDone)
                     .keyboardShortcut(.cancelAction)
                 Button {
                     Task { await model.send() }
@@ -104,7 +105,7 @@ struct CrashReportView: View {
                     if model.state == .sending {
                         // The light scheme draws the spinner dark, so it reads on the green.
                         ProgressView().controlSize(.small).environment(\.colorScheme, .light)
-                    } else { Text("Send Report") }
+                    } else { Text("发送报告") }
                 }
                 .keyboardShortcut(.defaultAction)
                 .buttonStyle(RazerProminentButtonStyle())

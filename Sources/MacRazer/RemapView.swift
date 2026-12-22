@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import SwiftUI
@@ -38,6 +39,43 @@ struct RemapView: View {
     /// The one tip note (`RemapTip`), kept up for as long as this page is open once it shows.
     @State private var showsTipNote = false
 
+    @State private var selectedKey = 4
+    private var usesMap: Bool { controller?.isBasiliskX == true && onBack == nil }
+
+    @ViewBuilder private var mappedEditor: some View {
+        HStack(alignment:.top,spacing:20) {
+            BasiliskMap(selection:$selectedKey)
+            ScrollView {
+                VStack(alignment:.leading,spacing:14) {
+                    if selectedKey < 6 { notices }
+                    switch selectedKey {
+                    case 2,3,4:
+                        Text(selectedKey == 2 ? "滚轮按下" : selectedKey == 3 ? "侧键 4" : "侧键 5").font(.title2.bold())
+                        buttonRow(selectedKey).background(Color.primary.opacity(0.05),in:RoundedRectangle(cornerRadius:16))
+                        Text("选择功能后自动保存。选择方向手势，可分别设置单击、上滑、下滑、左滑和右滑。").font(.callout).foregroundStyle(.secondary)
+                        Button("恢复默认") { remapper.setAction(.passthrough, for:selectedKey) }.buttonStyle(.plain).padding(10).modifier(GlassControl())
+                        footer
+                    case -1:
+                        if controller?.deviceIsBluetooth == true { dpiAndModelNotes }
+                        else { Text("DPI 键").font(.title2.bold()); Text("接收器模式下由鼠标循环切换档位。请切换到蓝牙后配置此键。") }
+                    case 5:
+                        Text("多功能扳机").font(.title2.bold())
+                        Text("按住此键使用鼠标内置的第二套功能（HyperShift）。当前无法单独改写此键。")
+                    case 6:
+                        Text("5 号电池").font(.title2.bold())
+                        Text("按仓内正负极标记装入一节 AA 电池。本机型不支持鼠标内充电。")
+                    case 7:
+                        Text("无线接收器").font(.title2.bold())
+                        Text("从收纳槽取出接收器并插入电脑，将鼠标底部开关拨到 2.4 GHz。")
+                    default:
+                        Text(selectedKey == 0 ? "鼠标左键" : "鼠标右键").font(.title2.bold())
+                        Text("保留系统点击功能，此键暂不支持自定义。")
+                    }
+                }.padding(5).frame(maxWidth:.infinity,alignment:.leading)
+            }.frame(height:415)
+        }
+    }
+
     private var buttons: [Int] {
         Array(remapper.seenButtons.union(remapper.suggestedButtons).union(remapper.mappings.keys)).sorted()
     }
@@ -53,7 +91,7 @@ struct RemapView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             header
-            if twoColumns {
+            if usesMap { mappedEditor } else if twoColumns {
                 // What to do and how remapping works on the left; the mappings on the right.
                 HStack(alignment: .top, spacing: 18) {
                     VStack(alignment: .leading, spacing: 14) {
@@ -75,7 +113,7 @@ struct RemapView: View {
             }
         }
         .padding(18)
-        .frame(width: width)
+        .frame(width: usesMap ? 814 : width)
         // Room for the gesture editor when the page has only a button or two, and at least its
         // own height with a margin: the DPI button's, with six rows and its checkbox, is taller
         // than the two-column popover's page, which would clip its top and bottom. The editor's
@@ -127,17 +165,17 @@ struct RemapView: View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.razerGreenText)
             VStack(alignment: .leading, spacing: 6) {
-                Text("Your button works. MacRazer is free and built in my spare time, and a tip keeps it going.")
+                Text("按键已生效。MacBasilisk V3X 免费提供，欢迎赞赏支持开发。")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Link(destination: ProjectLinks.tip) {
-                    Label("Leave a Tip", systemImage: "heart")
+                    Label("赞赏原作者 SorcRR", systemImage: "heart")
                 }
                 .font(.system(size: 11))
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .tint(.razerGreenText)
-                .help("Opens MacRazer's Ko-fi page in your browser")
+                .help("在浏览器中打开 Ko-fi 页面")
             }
             Spacer(minLength: 0)
             Button {
@@ -147,8 +185,8 @@ struct RemapView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(.tertiary)
-            .help("Hide")
-            .accessibilityLabel("Hide")
+            .help("隐藏")
+            .accessibilityLabel("隐藏")
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -160,7 +198,7 @@ struct RemapView: View {
     private var competingAppsNote: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "exclamationmark.triangle").foregroundStyle(Color.batteryMid)
-            Text(Self.competingAppsText(remapper.competingTapApps))
+            Text("按下侧键后若无反应，请退出 \(remapper.competingTapApps.joined(separator: "、")) 后重试。")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
@@ -262,9 +300,9 @@ struct RemapView: View {
 
     /// Who the recorded shortcut is for: "DPI Button", "Back (4)", "Button 6, Swipe Up".
     private var recordingTarget: String {
-        if recordingDpiCycleShortcut { return ButtonRemapper.label(for: ButtonRemapper.dpiButton) }
+        if recordingDpiCycleShortcut { return ChineseDisplay.label(ButtonRemapper.label(for: ButtonRemapper.dpiButton)) }
         if let slot = recordingSlot, let button = editingGesture {
-            return "\(ButtonRemapper.label(for: button)), \(slot.title)"
+            return "\(ChineseDisplay.label(ButtonRemapper.label(for: button))), \(ChineseDisplay.label(slot.title))"
         }
         return recordingButton.map { ButtonRemapper.label(for: $0) } ?? ""
     }
@@ -273,8 +311,8 @@ struct RemapView: View {
         ZStack {
             Color.black.opacity(0.45).onTapGesture { endRecording() }
             VStack(spacing: 14) {
-                Text("Press a key combination").font(.system(size: 14, weight: .semibold))
-                Text("for \(recordingTarget)")
+                Text("请按下组合键").font(.system(size: 14, weight: .semibold))
+                Text("用于 \(recordingTarget)")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                 KeyRecorderView(onCapture: { keyCode, flags, display in
                     let action = RemapAction.keystroke(keyCode: keyCode, modifiers: flags.rawValue, name: display)
@@ -292,10 +330,10 @@ struct RemapView: View {
                             recordingDpiCycleShortcut = false
                             recorderError = nil
                         } else if remapper.supportsDpiPrivateKeys {
-                            recorderError = "The mouse can't type this key itself, and MacRazer needs "
-                                + "Accessibility to type it for the mouse."
+                            recorderError = "鼠标无法直接输入此按键，"
+                                + "需要授予辅助功能权限。"
                         } else {
-                            recorderError = "This key is not supported by the mouse's Bluetooth shortcut format."
+                            recorderError = "此鼠标的蓝牙快捷键不支持该按键。"
                         }
                     } else {
                         recordingButton = nil
@@ -310,7 +348,7 @@ struct RemapView: View {
                     Text(recorderError).font(.system(size: 10)).foregroundStyle(Color.batteryMid)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Button("Cancel") { endRecording() }
+                Button("取消") { endRecording() }
             }
             .padding(20)
             .frame(width: 260)
@@ -327,10 +365,10 @@ struct RemapView: View {
             Color.black.opacity(0.45).onTapGesture { editingGesture = nil }
             VStack(spacing: 12) {
                 VStack(spacing: 4) {
-                    Text("\(ButtonRemapper.label(for: button)) Gesture").font(.system(size: 14, weight: .semibold))
-                    Text(Self.gestureEditorExplanation(
+                    Text("\(ChineseDisplay.label(ButtonRemapper.label(for: button))) 手势").font(.system(size: 14, weight: .semibold))
+                    Text(ChineseDisplay.help(Self.gestureEditorExplanation(
                         longPress: button == ButtonRemapper.dpiButton && remapper.supportsDpiPrivateKeys,
-                        followsPointer: remapper.systemSwipesFollowPointerHere))
+                        followsPointer: remapper.systemSwipesFollowPointerHere)))
                         .font(.system(size: 11)).foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -343,7 +381,7 @@ struct RemapView: View {
                                 .font(.system(size: 11, weight: .medium))
                                 .foregroundStyle(Color.razerGreenText)
                                 .frame(width: 16)
-                            Text(slot.title).font(.system(size: 12, weight: .medium))
+                            Text(ChineseDisplay.label(slot.title)).font(.system(size: 12, weight: .medium))
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
                             Spacer(minLength: 6)
@@ -365,7 +403,7 @@ struct RemapView: View {
                 // whatever it says.
                 if DockSwipe.isSupported { followPointerToggle }
                 // Esc belongs to the key recorder while it's up, as with the Back button.
-                Button("Done") { editingGesture = nil }
+                Button("完成") { editingGesture = nil }
                     .keyboardShortcut(isRecording ? nil : KeyboardShortcut.cancelAction)
             }
             .padding(20)
@@ -381,7 +419,7 @@ struct RemapView: View {
     /// wouldn't leave it one line at the editor's width.
     private var followPointerToggle: some View {
         Toggle(isOn: $remapper.systemSwipesFollowPointer) {
-            Text(Self.followPointerToggleTitle)
+            Text(ChineseDisplay.label(Self.followPointerToggleTitle))
                 .font(.system(size: 11))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -399,8 +437,8 @@ struct RemapView: View {
                 BackButton(action: onBack, escapes: !isRecording && gestureEditorButton == nil)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text("Configure Buttons").font(.system(size: 16, weight: .semibold))
-                Text("Remap your mouse's extra buttons.")
+                Text("自定义按键").font(.system(size: 16, weight: .semibold))
+                Text("点选按键后选择功能，更改自动保存。")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
             }
         }
@@ -408,16 +446,16 @@ struct RemapView: View {
 
     private var accessibilityBanner: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(remapper.accessibilityGranted ? "Button event tap unavailable" : "Accessibility permission required", systemImage: "lock.shield")
+            Label(remapper.accessibilityGranted ? "无法监听按键" : "需要辅助功能权限", systemImage: "lock.shield")
                 .font(.system(size: 13, weight: .medium))
             Text(remapper.accessibilityGranted
-                 ? "macOS did not create the event tap. Re-check the exact MacRazer app in System Settings, then press Re-check."
-                 : "Button remapping intercepts mouse events, which needs Accessibility access. Enable MacRazer in System Settings, then press Re-check.")
+                 ? "请在系统设置中检查 MacBasilisk V3X 的辅助功能权限，再点击“重新检查”。"
+                 : "请在系统设置的“辅助功能”中启用 MacBasilisk V3X，再点击“重新检查”。")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
-                Button("Open Accessibility Settings") { remapper.openAccessibilitySettings() }
-                RerunButton("Re-check", compact: true) { remapper.refreshAccessibility(prompt: true) }
+                Button("打开辅助功能设置") { remapper.openAccessibilitySettings() }
+                RerunButton("重新检查", compact: true) { remapper.refreshAccessibility(prompt: true) }
             }
         }
         .padding(14)
@@ -430,7 +468,7 @@ struct RemapView: View {
     private var pausedNote: some View {
         HStack(spacing: 8) {
             Image(systemName: "pause.circle").foregroundStyle(Color.batteryMid)
-            Text("Mouse offline. Remapping is paused until it reconnects.")
+            Text("鼠标离线，重新连接后恢复映射。")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
             Spacer()
         }
@@ -443,11 +481,11 @@ struct RemapView: View {
         HStack(spacing: 8) {
             Image(systemName: "cursorarrow.click.2").foregroundStyle(Color.razerGreenText)
             if let b = remapper.lastDetectedButton {
-                Text("Detected: \(ButtonRemapper.label(for: b))")
+                Text("检测到：\(ChineseDisplay.label(ButtonRemapper.label(for: b)))")
                     .font(.system(size: 12, weight: .medium))
                     .contentTransition(.opacity)
             } else {
-                Text("Press a button on your mouse to identify it…")
+                Text("按下鼠标按键以识别…")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Spacer()
@@ -459,7 +497,7 @@ struct RemapView: View {
 
     @ViewBuilder private var buttonList: some View {
         if buttons.isEmpty {
-            Text("No extra buttons detected yet. Click each one you want to remap.")
+            Text("尚未检测到额外按键，请逐个按下要配置的按键。")
                 .font(.system(size: 12)).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.vertical, 24)
@@ -476,7 +514,7 @@ struct RemapView: View {
 
     private func buttonRow(_ button: Int) -> some View {
         HStack(spacing: 8) {
-            Text(ButtonRemapper.label(for: button))
+            Text(ChineseDisplay.label(ButtonRemapper.label(for: button)))
                 .font(.system(size: 12, weight: .medium))
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
@@ -495,19 +533,19 @@ struct RemapView: View {
     }
 
     private var footer: some View {
-        Text("Remapping works while this app is running and the mouse is connected; it "
-             + "pauses when the mouse goes offline. macOS can't tell which mouse sent a "
-             + "click, so while connected the mappings apply to matching buttons on any "
-             + "pointing device. Mappings are saved automatically.")
+        Text("应用运行且鼠标连接时映射生效，"
+             + "鼠标离线时暂停。macOS 无法区分点击来自哪只鼠标，"
+             + "因此映射会同时作用于其他指针设备的对应按键。"
+             + "设置自动保存。")
             .font(.system(size: 10)).foregroundStyle(.tertiary)
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private var sideKeypadNote: some View { modelNote(Self.sideKeypadExplanation()) }
+    private var sideKeypadNote: some View { modelNote(ChineseDisplay.help(Self.sideKeypadExplanation())) }
 
     /// The Basilisk V3 X's Multi-function trigger (`RazerDevices.hasMultiFunctionTrigger`).
     private var multiFunctionTriggerNote: some View {
-        modelNote("The Multi-function/Hypershift trigger remains an onboard modifier. This firmware does not expose it for Bluetooth remapping. DPI Cycle can be configured through the mouse's Bluetooth control channel.")
+        modelNote("多功能键仍作为板载修饰键，固件不支持通过蓝牙修改。可通过蓝牙配置 DPI 循环切换。")
     }
 
     /// A note about what one model's buttons can't do, in the page's info style.
@@ -530,7 +568,7 @@ private struct RemapActionMenu: View {
     /// The current action's label, shown as the menu's title.
     let label: String
     /// A button's "None" lets its click through. A gesture slot's does nothing at all.
-    var noneTitle = "None (default)"
+    var noneTitle = "无（默认）"
     /// The choices at the top of the menu, before Shortcut: None (`noneTitle`) everywhere, and
     /// DPI Cycle beside it in the DPI button's gesture on a mouse with private keys
     /// (`ButtonRemapper.gestureSlotLeadingChoices`).
@@ -556,55 +594,71 @@ private struct RemapActionMenu: View {
 
     private static let middleClick = RemapAction.mouseButton(button: 2, name: "Middle Click")
 
-    var body: some View {
-        Menu {
-            ForEach(leadingChoices, id: \.label) { action in
-                Button(action == .passthrough ? noneTitle : action.label) { onPick(action) }
-            }
-            Menu("Shortcut") {
-                ForEach(ButtonRemapper.presets) { p in
-                    Button(p.name) { onPick(p.action) }
-                    // Next to the other system presets, though it opens an app rather than
-                    // typing a shortcut: it has none by default.
-                    if offersLaunchpad, p.id == ButtonRemapper.launchpadMenuAnchor {
-                        Button(RemapAction.launchpad.label) { onPick(.launchpad) }
-                            .disabled(softwareChoicesDisabled)
-                    }
-                }
-            }
-            Menu("Mouse") {
-                Button("Middle Click") { onPick(Self.middleClick) }
-                if let ownClick, ownClick != .passthrough, ownClick != Self.middleClick {
-                    Button(ownClick.label) { onPick(ownClick) }
-                }
-                Button("Double Click") { onPick(.doubleClick) }
-                    .disabled(softwareChoicesDisabled)
-                if !extraMouseChoices.isEmpty {
-                    Divider()
-                    ForEach(extraMouseChoices) { choice in
-                        Button(choice.title, action: choice.pick)
-                    }
-                }
-            }
-            Menu("Media") {
-                ForEach(ButtonRemapper.mediaOptions, id: \.code) { opt in
-                    Button(opt.name) { onPick(.mediaKey(code: opt.code, name: opt.name)) }
-                }
-            }
-            .disabled(softwareChoicesDisabled)
-            if let onGesture {
-                Button("Gesture…", action: onGesture)
-                    .disabled(softwareChoicesDisabled)
-            }
-            Divider()
-            Button("Record Custom Shortcut…", action: onRecord)
-        } label: {
-            Text(label)
-                .lineLimit(1)
-                .frame(maxWidth: .infinity, alignment: .trailing)
+    @State private var showing = false
+    @State private var query = ""
+    private struct Choice {
+        let group: String
+        let name: String
+        let enabled: Bool
+        let run: () -> Void
+    }
+    private var choices: [Choice] {
+        var list = [Choice]()
+        func add(_ group:String, _ name:String, _ enabled:Bool = true, _ run:@escaping () -> Void) {
+            list.append(Choice(group:group,name:ChineseDisplay.label(name),enabled:enabled,run:run))
         }
-        .menuStyle(.borderlessButton)
-        .frame(width: width)
+        for a in leadingChoices { add("常用",a == .passthrough ? noneTitle : a.label) { onPick(a) } }
+        if let onGesture { add("常用","方向手势",!softwareChoicesDisabled,onGesture) }
+        add("常用","录制快捷键…",true,onRecord)
+        for p in ButtonRemapper.presets { add("快捷键",p.name) { onPick(p.action) } }
+        if offersLaunchpad { add("快捷键",RemapAction.launchpad.label,!softwareChoicesDisabled) { onPick(.launchpad) } }
+        add("鼠标","中键单击") { onPick(Self.middleClick) }
+        if let ownClick, ownClick != .passthrough, ownClick != Self.middleClick { add("鼠标",ownClick.label) { onPick(ownClick) } }
+        add("鼠标","双击",!softwareChoicesDisabled) { onPick(.doubleClick) }
+        for c in extraMouseChoices { add("鼠标",c.title,true,c.pick) }
+        for m in ButtonRemapper.mediaOptions { add("媒体",m.name,!softwareChoicesDisabled) { onPick(.mediaKey(code:m.code,name:m.name)) } }
+        return list.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) || $0.group.contains(query) }
+    }
+    private var sheet: some View {
+        let items = choices
+        return VStack(spacing:8) {
+            HStack {
+                Image(systemName:"magnifyingglass")
+                TextField("搜索功能",text:$query).textFieldStyle(.plain)
+            }.padding(10).background(Color.primary.opacity(0.07),in:Capsule())
+            ScrollView {
+                VStack(alignment:.leading,spacing:3) {
+                    if items.isEmpty { Text("没有匹配的功能").foregroundStyle(.secondary).padding() }
+                    ForEach(Array(items.enumerated()),id: \.offset) { i, c in
+                        if i == 0 || c.group != items[i-1].group {
+                            Text(c.group).font(.caption).foregroundStyle(.secondary).padding(.leading,9).padding(.top,7)
+                        }
+                        let active = c.name == ChineseDisplay.label(label) || (c.name == noneTitle && label == "None") || (c.name == "方向手势" && label.hasPrefix("Gesture"))
+                        Button {
+                            showing = false
+                            DispatchQueue.main.async { c.run() }
+                        } label: {
+                            HStack {
+                                Text(c.name)
+                                Spacer()
+                                if active { Image(systemName:"checkmark") }
+                            }.padding(8).contentShape(Rectangle())
+                             .background(active ? Color.razerGreen.opacity(0.2) : .clear,in:RoundedRectangle(cornerRadius:10))
+                             .hoverHighlight(RoundedRectangle(cornerRadius:10))
+                        }.buttonStyle(.plain).disabled(!c.enabled)
+                    }
+                }
+            }
+        }.padding(12).frame(width:268,height:385)
+    }
+    var body: some View {
+        Button { query = ""; showing = true } label: {
+            HStack {
+                Text(ChineseDisplay.label(label)).lineLimit(1).minimumScaleFactor(0.78)
+                Spacer(minLength:4)
+                Image(systemName:"chevron.down").font(.caption)
+            }.padding(.horizontal,12).padding(.vertical,8).frame(width:width).contentShape(Capsule())
+        }.buttonStyle(.plain).modifier(GlassControl()).popover(isPresented:$showing) { sheet }
     }
 }
 
@@ -668,7 +722,7 @@ private struct SideButtonResetNotice: View {
                     Spacer(minLength: 0)
                 }
                 HStack(spacing: 8) {
-                    Button(controller.isResettingSideButtons ? "Resetting…" : "Reset Side Buttons") {
+                    Button(controller.isResettingSideButtons ? "正在重置…" : "重置侧键") {
                         controller.resetSideButtons()
                     }
                     .disabled(controller.isResettingSideButtons)
@@ -716,7 +770,7 @@ private struct DpiCycleBindingSection: View {
         // On a cable the firmware's DPI Cycle is all the entry holds, under any action.
         if section == .driverModeOnly { return remapper.dpiCycleLabel(for: .dpiCycle) }
         return controller.dpiCycleButtonBinding.map { remapper.dpiCycleLabel(for: $0) }
-            ?? (controller.isUpdatingDpiCycleButton ? "Reading…" : "Read from mouse…")
+            ?? (controller.isUpdatingDpiCycleButton ? "正在读取…" : "从鼠标读取…")
     }
 
     /// The menu can't be used yet: over Bluetooth until the entry has been read, and on a cable
@@ -732,7 +786,7 @@ private struct DpiCycleBindingSection: View {
         if let section {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
-                    Text(ButtonRemapper.label(for: ButtonRemapper.dpiButton)).font(.system(size: 12, weight: .medium))
+                    Text(ChineseDisplay.label(ButtonRemapper.label(for: ButtonRemapper.dpiButton))).font(.system(size: 12, weight: .medium))
                     Spacer(minLength: 6)
                     // None is DPI Cycle (default), which writes the button's factory function back
                     // over Bluetooth, and on a cable gives the button back to the firmware.
@@ -753,8 +807,8 @@ private struct DpiCycleBindingSection: View {
                                     width: 190)
                     .disabled(menuDisabled)
                 }
-                Text(RemapView.dpiButtonHelpText(privateKeys: remapper.supportsDpiPrivateKeys,
-                                                 onboardEntry: section == .onboardEntry))
+                Text(ChineseDisplay.help(RemapView.dpiButtonHelpText(privateKeys: remapper.supportsDpiPrivateKeys,
+                                                 onboardEntry: section == .onboardEntry)))
                     .font(.system(size: 10)).foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -764,7 +818,7 @@ private struct DpiCycleBindingSection: View {
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         if remapper.dpiActionNeedsInputMonitoring {
-                            Button("Input Monitoring") {
+                            Button("输入监控") {
                                 // Asked first, so MacRazer is in the list the pane opens on.
                                 ButtonRemapper.askForInputMonitoring()
                                 SystemSettingsPanes.openInputMonitoring()
@@ -777,7 +831,7 @@ private struct DpiCycleBindingSection: View {
                     // the DPI button's driver mode is put back first.
                     if remapper.dpiActionNeedsReopen {
                         HStack(spacing: 8) {
-                            Button("Reopen MacRazer") { remapper.reopenApp() }
+                            Button("重新打开 MacBasilisk V3X") { remapper.reopenApp() }
                                 .font(.system(size: 10))
                             if remapper.reopenFailed {
                                 Text(ButtonRemapper.reopenFailedText).font(.system(size: 10))
@@ -796,14 +850,14 @@ private struct DpiCycleBindingSection: View {
                             // The menu needs a read it understands; this is the one write that
                             // doesn't (`MouseController.offersDpiCycleRestore`).
                             if controller.dpiCycleButtonRestorable {
-                                Button("Restore DPI Cycle") { remapper.configureDpiButton(.dpiCycle, controller: controller) }
+                                Button("恢复 DPI 循环切换") { remapper.configureDpiButton(.dpiCycle, controller: controller) }
                                     .font(.system(size: 10))
                                     .disabled(controller.isUpdatingDpiCycleButton)
                             }
-                            RerunButton("Retry", compact: true) { controller.refreshDpiCycleButtonBinding() }.font(.system(size: 10))
+                            RerunButton("重试", compact: true) { controller.refreshDpiCycleButtonBinding() }.font(.system(size: 10))
                         }
                     } else if controller.dpiCycleButtonBinding == nil {
-                        Button("Read button assignment") { controller.refreshDpiCycleButtonBinding() }
+                        Button("读取按键分配") { controller.refreshDpiCycleButtonBinding() }
                             .font(.system(size: 10))
                             .disabled(controller.isUpdatingDpiCycleButton)
                     }

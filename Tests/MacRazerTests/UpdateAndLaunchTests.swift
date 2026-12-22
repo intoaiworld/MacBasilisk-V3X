@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import XCTest
@@ -38,7 +39,7 @@ final class AppLocationTests: XCTestCase {
 }
 
 final class UpdatePayloadCheckTests: XCTestCase {
-    private let id = "com.macrazer.menubar"
+    private let id = "io.github.liuru96.macbasilisk-v3x"
 
     private func reject(_ bundleID: String?, _ version: String?, current: String = "0.2.1")
         -> UpdatePayloadCheck.Rejection? {
@@ -91,18 +92,18 @@ final class UpdatePayloadCheckTests: XCTestCase {
 final class ReleaseDownloadLinkTests: XCTestCase {
     func testDownloadIsPinnedToTheAnnouncedVersion() {
         XCTAssertEqual(ProjectLinks.dmg(forVersion: "0.4.1").absoluteString,
-                       "https://github.com/SorcRR/MacRazer/releases/download/v0.4.1/MacRazer.dmg")
+                       "https://github.com/liuru96/MacBasilisk-V3X/releases/download/v0.4.1/MacBasilisk-V3X.dmg")
         // Not a constant in disguise: the version really is what picks the release.
         XCTAssertEqual(ProjectLinks.dmg(forVersion: "1.0.0").absoluteString,
-                       "https://github.com/SorcRR/MacRazer/releases/download/v1.0.0/MacRazer.dmg")
+                       "https://github.com/liuru96/MacBasilisk-V3X/releases/download/v1.0.0/MacBasilisk-V3X.dmg")
     }
 
     func testTheReleasesOwnTagWinsOverTheUsualPrefix() {
         // The list parser accepts a tag with or without the `v`; the download has to as well,
         // or a release tagged `0.6.0` is announced and then 404s on every install.
         XCTAssertEqual(ProjectLinks.dmg(forVersion: "0.6.0", tag: "0.6.0").absoluteString,
-                       "https://github.com/SorcRR/MacRazer/releases/download/0.6.0/MacRazer.dmg")
+                       "https://github.com/liuru96/MacBasilisk-V3X/releases/download/0.6.0/MacBasilisk-V3X.dmg")
         XCTAssertEqual(ProjectLinks.dmg(forVersion: "0.6.0", tag: "v0.6.0").absoluteString,
-                       "https://github.com/SorcRR/MacRazer/releases/download/v0.6.0/MacRazer.dmg")
+                       "https://github.com/liuru96/MacBasilisk-V3X/releases/download/v0.6.0/MacBasilisk-V3X.dmg")
     }
 }

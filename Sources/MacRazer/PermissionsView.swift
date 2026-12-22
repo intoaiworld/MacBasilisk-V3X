@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import SwiftUI
@@ -15,16 +16,16 @@ struct PermissionsView: View {
         VStack(alignment: .leading, spacing: 14) {
             header
             permissionRow(
-                title: "Input Monitoring",
-                why: "Lets MacRazer talk to your mouse. Battery, DPI, polling rate and lighting all need it.",
+                title: "输入监控",
+                why: "允许 MacBasilisk V3X 与鼠标通信，读取电量并调节 DPI、回报率和灯光。",
                 granted: model.inputMonitoring,
                 required: true,
                 grant: { model.grantInputMonitoring() },
                 openSettings: { model.openInputMonitoringSettings() }
             )
             permissionRow(
-                title: "Accessibility",
-                why: "For button remapping and reversing mouse scrolling. Optional if you use neither feature.",
+                title: "辅助功能",
+                why: "用于按键映射和反转滚动方向。不使用这两项功能可跳过。",
                 granted: model.accessibility,
                 required: false,
                 grant: { model.grantAccessibility() },
@@ -53,8 +54,8 @@ struct PermissionsView: View {
             }
             .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Set up MacRazer").font(.system(size: 17, weight: .semibold))
-                Text("A couple of macOS permissions and you're ready to go.")
+                Text("设置 MacBasilisk V3X").font(.system(size: 17, weight: .semibold))
+                Text("请授予以下 macOS 权限。")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Spacer()
@@ -71,7 +72,7 @@ struct PermissionsView: View {
             HStack(spacing: 8) {
                 Text(title).font(.system(size: 13, weight: .semibold))
                 if !required {
-                    Text("Optional")
+                    Text("可选")
                         .font(.system(size: 10, weight: .medium))
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(Color.primary.opacity(0.10), in: Capsule())
@@ -86,11 +87,11 @@ struct PermissionsView: View {
             if !granted {
                 HStack(spacing: 10) {
                     Button(action: grant) {
-                        Text("Grant…").font(.system(size: 12, weight: .medium))
+                        Text("授权…").font(.system(size: 12, weight: .medium))
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(RazerProminentButtonStyle())
-                    Button("Open Settings", action: openSettings)
+                    Button("打开设置", action: openSettings)
                         .buttonStyle(.bordered)
                         .font(.system(size: 12))
                 }
@@ -109,7 +110,7 @@ struct PermissionsView: View {
         HStack(spacing: 4) {
             Image(systemName: granted ? "checkmark.circle.fill" : "exclamationmark.circle")
                 .font(.system(size: 11, weight: .semibold))
-            Text(granted ? "Granted" : "Needed").font(.system(size: 11, weight: .medium))
+            Text(granted ? "已授权" : "待授权").font(.system(size: 11, weight: .medium))
         }
         .foregroundStyle(granted ? Color.batteryFull : Color.batteryMid)
     }
@@ -121,18 +122,18 @@ struct PermissionsView: View {
             Image(systemName: "arrow.triangle.2.circlepath")
                 .foregroundStyle(Color.batteryMid)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Relaunch to finish").font(.system(size: 12, weight: .semibold))
-                Text("Input Monitoring is on, but MacRazer must relaunch for it to take effect.")
+                Text("重新启动以完成设置").font(.system(size: 12, weight: .semibold))
+                Text("已启用输入监控，重启 MacBasilisk V3X 后生效。")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 6)
             VStack(alignment: .trailing, spacing: 4) {
-                Button("Relaunch") { model.relaunch() }
+                Button("重新启动") { model.relaunch() }
                     .buttonStyle(RazerProminentButtonStyle())
                     .font(.system(size: 12, weight: .medium))
                 if model.relaunchFailed {
-                    Text("Couldn't relaunch. Quit and reopen MacRazer yourself.")
+                    Text("重启失败，请手动退出并重新打开 MacBasilisk V3X。")
                         .font(.system(size: 10)).foregroundStyle(Color.batteryLow)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -151,14 +152,14 @@ struct PermissionsView: View {
                 .fill(controller.connected ? Color.batteryFull : Color.secondary)
                 .frame(width: 8, height: 8)
             if controller.connected, let name = controller.deviceName {
-                Text(verbatim: "\(name) connected").font(.system(size: 11, weight: .medium))
+                Text(verbatim: "\(name) 已连接").font(.system(size: 11, weight: .medium))
             } else if model.inputMonitoring {
-                Text("No Razer mouse detected yet. Connect the 2.4 GHz dongle or a USB-C cable. "
-                     + "Bluetooth works on the \(RazerDevices.bluetoothModelNames.joined(separator: ", ")) only.")
+                Text("尚未检测到雷蛇鼠标。请插入 2.4 GHz 接收器或连接 USB-C 线。"
+                     + "仅以下型号支持蓝牙：\(RazerDevices.bluetoothModelNames.joined(separator: ", "))。")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Grant Input Monitoring to detect your mouse.")
+                Text("请允许输入监控以检测鼠标。")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
             }
             Spacer()
@@ -169,8 +170,8 @@ struct PermissionsView: View {
     /// Explains the macOS gotcha: enabling the permission in System Settings while the app is
     /// already running has no effect until relaunch (the process caches its TCC decision).
     private var relaunchTip: some View {
-        Text("Already enabled it in System Settings but it still shows “Needed”? macOS only applies "
-             + "Input Monitoring to an app that has just started. Use Quit & Relaunch below.")
+        Text("在系统设置里已打开，仍显示“待授权”？"
+             + "输入监控需要重启应用才能生效，请点击下方的“退出并重启”。")
             .font(.system(size: 10)).foregroundStyle(.tertiary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)
@@ -180,24 +181,24 @@ struct PermissionsView: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
-            RerunButton("Re-check", compact: true) { model.recheck() }
+            RerunButton("重新检查", compact: true) { model.recheck() }
             if !model.inputMonitoring {
-                Button("Quit & Relaunch") { model.relaunch() }
+                Button("退出并重启") { model.relaunch() }
                     .buttonStyle(.bordered).font(.system(size: 12))
-                    .help("Relaunch so macOS applies an Input Monitoring grant made while the app was running.")
+                    .help("重新启动应用以使输入监控权限生效。")
                 if model.relaunchFailed {
-                    Text("Relaunch failed. Quit and reopen MacRazer yourself.")
+                    Text("重启失败，请手动退出并重新打开 MacBasilisk V3X。")
                         .font(.system(size: 10)).foregroundStyle(Color.batteryLow)
                 }
             }
             Spacer()
             // Green once there's nothing left to do; until then a plain button like its neighbour.
             if model.allRequiredGranted {
-                Button("Done") { onDone?() }
+                Button("完成") { onDone?() }
                     .buttonStyle(RazerProminentButtonStyle())
                     .font(.system(size: 12, weight: .medium))
             } else {
-                Button("Close") { onDone?() }
+                Button("关闭") { onDone?() }
                     .buttonStyle(.bordered)
                     .font(.system(size: 12, weight: .medium))
             }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Modified for MacBasilisk V3X by liuru96 on 2026-12-22.
 // Part of MacRazer, a control app for Razer mice on macOS. See LICENSE and NOTICE.md.
 
 import AppKit
@@ -30,7 +31,7 @@ final class DeviceTestWindowController: NSObject, AppWindowPresenter, NSWindowDe
         // Debug builds only: back on the pretend Naga's keypad screen each time it opens.
         if model.sideKeypadMock != nil, model.stage == .intro { model.loadMockNaga() }
         model.lookForRazerSoftware()
-        window?.title = model.isKnownSupported ? "Test This Mouse" : "Help Support This Mouse"
+        window?.title = model.isKnownSupported ? "测试此鼠标" : "协助适配此鼠标"
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
