@@ -55,7 +55,7 @@ enum ElsewhereLinks {
 
 enum ProjectLinks {
     static let repo = URL(string: "https://github.com/intoaiworld/MacBasilisk-V3X")!
-    static let site = repo
+    static let site = URL(string: "https://intoaiworld.github.io/MacBasilisk-V3X/")!
     static let tip = URL(string: "https://ko-fi.com/sorcrr")!
     static let developer = URL(string: "https://github.com/SorcRR")!
     /// Privacy notice maintained by this fork.
@@ -94,7 +94,7 @@ enum ProjectLinks {
     }
     /// Where "Full release notes" goes: the popover shows a parsed summary, this is the
     /// unabridged original.
-    static let latestRelease = repo.appendingPathComponent("releases/latest")
+    static let latestRelease = repo.appendingPathComponent("releases")
     /// One release's DMG, by version. The updater fetches the exact release it announced, not
     /// GitHub's "latest" pointer: the app picks the newest release itself, by version number,
     /// while GitHub picks "latest" by date or by hand, and the two can disagree (a hotfix for an

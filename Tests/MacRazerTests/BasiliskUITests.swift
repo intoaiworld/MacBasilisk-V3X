@@ -12,6 +12,10 @@ final class BasiliskUITests: XCTestCase {
         XCTAssertEqual(info["MacBasiliskCustomBuild"] as? Bool, true)
         XCTAssertNil(info["MacRazerWorkerURL"])
         XCTAssertEqual(ProjectLinks.releasesAPI.path, "/repos/intoaiworld/MacBasilisk-V3X/releases")
+        XCTAssertEqual(ProjectLinks.site.absoluteString, "https://intoaiworld.github.io/MacBasilisk-V3X/")
+        XCTAssertEqual(ProjectLinks.latestRelease.path, "/intoaiworld/MacBasilisk-V3X/releases")
+        XCTAssertEqual(ProjectLinks.privacy.host, "github.com")
+        XCTAssertEqual(ProjectLinks.privacy.path, "/intoaiworld/MacBasilisk-V3X/blob/master/PRIVACY.md")
         XCTAssertEqual(ProjectLinks.issues.path, "/intoaiworld/MacBasilisk-V3X/issues")
     }
 

@@ -7,6 +7,12 @@ expect rough edges until 1.0.
 
 ## [Unreleased]
 
+## [1.0.0-beta.2] — 2026-12-22
+
+### Fixed
+- Updated the website, feedback, release, privacy and update URLs in the packaged app after the move to intoaiworld. Release notes now open the releases list, including betas.
+- Kept the original bundle identifier and data directories so existing settings remain available.
+
 ## [1.0.0-beta.1] — 2026-12-22
 
 ### Added

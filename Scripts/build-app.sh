@@ -40,6 +40,8 @@ echo "▸ Assembling ${APP}…"
 rm -rf "${APP}"
 mkdir -p "${APP}/Contents/MacOS" "${APP}/Contents/Resources"
 cp "${BIN}" "${APP}/Contents/MacOS/MacBasilisk V3X"
+# Remove debug paths from the staged copy before signing, keeping the build output intact.
+/usr/bin/strip -S "${APP}/Contents/MacOS/MacBasilisk V3X"
 cp LICENSE NOTICE.md PRIVACY.md "${APP}/Contents/Resources/"
 cp Packaging/Info.plist "${APP}/Contents/Info.plist"
 # Only release.sh builds the version as it is. Anything else is a build between releases, and

@@ -2,7 +2,7 @@
 
 # MacBasilisk V3X
 
-[Website](https://intoaiworld.github.io/MacBasilisk-V3X/) · [Download DMG](https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0-beta.1/MacBasilisk-V3X-1.0.0-beta.1.dmg) · [v1.0.0-beta.1](https://github.com/intoaiworld/MacBasilisk-V3X/releases/tag/v1.0.0-beta.1)
+[Website](https://intoaiworld.github.io/MacBasilisk-V3X/) · [Download DMG](https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0-beta.2/MacBasilisk-V3X-1.0.0-beta.2.dmg) · [v1.0.0-beta.2](https://github.com/intoaiworld/MacBasilisk-V3X/releases/tag/v1.0.0-beta.2)
 
 [简体中文](README.md) · [Privacy](PRIVACY.md) · [Report an issue](https://github.com/intoaiworld/MacBasilisk-V3X/issues)
 
