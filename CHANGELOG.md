@@ -2,13 +2,15 @@
 # Changelog
 
 All notable changes to this project. Format loosely follows
-[Keep a Changelog](https://keepachangelog.com/). The project is **pre-release** (0.x) —
+[Keep a Changelog](https://keepachangelog.com/). The project is **pre-release** —
 expect rough edges until 1.0.
 
 ## [Unreleased]
 
+## [1.0.0-beta.1] — 2026-12-22
+
 ### Added
-- MacBasilisk V3X fork by liuru96 (2026-12-22). Simplified Chinese dashboard, visual button mapping, separate app identity and release feed. The following entries include upstream changes.
+- MacBasilisk V3X fork by liuru96 (2026-12-22). Simplified Chinese dashboard, visual button mapping, separate app identity and release feed. New app icon, universal disk image and website. The following entries include upstream changes.
 - **Battery on keyboard cards.** The DeathStalker V2 Pro TKL's card shows its charge, and a
   bolt while it charges. If the keyboard is asleep or off, the last known charge is dimmed.
 - **DeathAdder V4 Pro: the device test tries polling above 1000 Hz.** MacRazer offers up to

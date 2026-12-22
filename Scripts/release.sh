@@ -154,6 +154,7 @@ fi
 
 EDITS_APPLIED=1
 step "Bumping ${PLIST}…"
+/usr/libexec/PlistBuddy -c "Delete :MacBasiliskPrerelease" "${PLIST}" 2>/dev/null || true
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" "${PLIST}"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${NEXT_BUILD}" "${PLIST}"
 

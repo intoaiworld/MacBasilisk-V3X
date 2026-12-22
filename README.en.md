@@ -1,4 +1,8 @@
+<img src="docs/mark.png" alt="" width="82">
+
 # MacBasilisk V3X
+
+[Website](https://liuru96.github.io/MacBasilisk-V3X/) · [Download DMG](https://github.com/liuru96/MacBasilisk-V3X/releases/download/v1.0.0-beta.1/MacBasilisk-V3X-1.0.0-beta.1.dmg) · [v1.0.0-beta.1](https://github.com/liuru96/MacBasilisk-V3X/releases/tag/v1.0.0-beta.1)
 
 [简体中文](README.md) · [Privacy](PRIVACY.md) · [Report an issue](https://github.com/liuru96/MacBasilisk-V3X/issues)
 
@@ -10,7 +14,7 @@ Check battery history, estimated runtime and available lighting controls. Select
 
 ![Button mapping with simulated data](.github/screenshots/mapping.png)
 
-Screens use simulated data and programmatically drawn diagrams. This is a source preview, without a notarized binary release.
+Screens use simulated data and programmatically drawn diagrams. The beta is ad hoc signed and not notarized by Apple. macOS may block it. Verify the source before dragging the app to Applications.
 
 ## Build
 

@@ -245,15 +245,55 @@ enum MenuBarIcon {
         }
     }
 
-    /// An app-icon concept: the mouse mark (no Razer triskelion) on a rounded-square background.
+    /// App artwork in a 1024 pt grid. The menu bar uses a separate template.
     static func appIcon(size: CGFloat, bg: NSColor, mark: NSColor) -> NSImage {
-        NSImage(size: NSSize(width: size, height: size), flipped: false) { rect in
-            let radius = size * 0.225
-            NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius).addClip()
-            bg.setFill(); rect.fill()
-            let m = size * 0.62
-            drawMouse(size: m, razerCutout: false, silhouette: .cobra, color: mark)
-                .draw(in: NSRect(x: (size - m) / 2, y: (size - m) / 2, width: m, height: m))
+        NSImage(size: NSSize(width: size, height: size), flipped: false) { _ in
+            guard let c = NSGraphicsContext.current?.cgContext else { return false }
+            c.saveGState()
+            defer { c.restoreGState() }
+            c.scaleBy(x: size/1024, y: size/1024)
+            func gradient(_ shape: NSBezierPath, _ colors: [UInt32], _ angle: CGFloat) {
+                NSGradient(colors: colors.map { NSColor(hex: $0) })?.draw(in: shape, angle: angle)
+            }
+            let plate = NSBezierPath(roundedRect: NSRect(x: 96, y: 96, width: 832, height: 832),
+                                     xRadius: 192, yRadius: 192)
+            c.setShadow(offset: CGSize(width: 0, height: -18), blur: 32, color: NSColor.black.withAlphaComponent(0.34).cgColor)
+            bg.setFill(); plate.fill()
+            c.setShadow(offset: .zero, blur: 0, color: nil)
+            plate.addClip()
+            gradient(plate, [0x538778,0x163e3b,0x082625,0x041413], -53)
+            let glow = NSGradient(starting: mark.withAlphaComponent(0.38), ending: mark.withAlphaComponent(0))
+            glow?.draw(fromCenter: CGPoint(x: 830, y: 110), radius: 0, toCenter: CGPoint(x: 830, y: 110), radius: 520, options: [])
+            NSColor.white.withAlphaComponent(0.36).setStroke()
+            plate.lineWidth = 13; plate.stroke()
+            c.translateBy(x: 505, y: 505)
+            c.rotate(by: .pi/10)
+            c.scaleBy(x: 31, y: -31)
+            c.translateBy(x: -10.5, y: -10.5)
+            let body = NSBezierPath()
+            func pt(_ x: CGFloat,_ y: CGFloat) -> CGPoint { CGPoint(x:x,y:y) }
+            body.move(to: pt(5.1,8.4))
+            body.curve(to: pt(6.6,3.5),controlPoint1:pt(5.4,5),controlPoint2:pt(5.8,4.1))
+            for v in [pt(9.5,1.2),pt(9.6,2),pt(12.8,2),pt(12.9,0.9),pt(16,3)] { body.line(to:v) }
+            body.curve(to:pt(17.6,13.9),controlPoint1:pt(17.3,4.1),controlPoint2:pt(17.8,10.8))
+            body.curve(to:pt(6,17.8),controlPoint1:pt(17.4,20.3),controlPoint2:pt(11.2,22.2))
+            body.line(to:pt(3.4,14.3))
+            body.curve(to:pt(5.1,8.4),controlPoint1:pt(2.1,12.7),controlPoint2:pt(3.8,9.2))
+            body.close()
+            c.setShadow(offset: CGSize(width: 0,height: -size*0.02), blur: size*0.036, color: NSColor.black.withAlphaComponent(0.5).cgColor)
+            NSColor.white.setFill(); body.fill()
+            c.setShadow(offset:.zero,blur:0,color:nil)
+            body.addClip()
+            gradient(body,[0xffffff,0xcfffe5,0x7ef3aa,0xa8ff70],65)
+            let seam = NSBezierPath()
+            seam.move(to:pt(4.4,6)); seam.line(to:pt(6,13.3)); seam.line(to:pt(18,7))
+            seam.move(to:pt(11.2,1)); seam.line(to:pt(11.2,10.6))
+            NSColor(hex:0x103630).setStroke()
+            seam.lineWidth=0.86; seam.lineJoinStyle = .round; seam.stroke()
+            let wheel = NSBezierPath(roundedRect:NSRect(x:9.85,y:3.1,width:2.7,height:5.25), xRadius:1.3,yRadius:1.3)
+            NSColor(hex:0x103630).setFill(); wheel.fill()
+            mark.setFill()
+            NSBezierPath(roundedRect:NSRect(x:10.65,y:3.94,width:1.1,height:3.52), xRadius:0.55,yRadius:0.55).fill()
             return true
         }
     }

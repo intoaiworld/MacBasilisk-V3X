@@ -15,7 +15,7 @@
 #
 # The app is unsigned/self-signed (no paid Apple Developer ID), so macOS Gatekeeper will
 # warn on first launch. That is expected; see the "Install" section in README.md for the
-# one-time bypass instructions to put in the release notes.
+# installation instructions to put in the release notes.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -31,6 +31,9 @@ echo "▸ Building ${APP}…"
 # The app's own version: "0.8.0-dev" for any build but release.sh's (build-app.sh), so a test
 # DMG is never named like the release.
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${APP}/Contents/Info.plist")"
+if BETA="$(/usr/libexec/PlistBuddy -c 'Print :MacBasiliskPrerelease' "${APP}/Contents/Info.plist" 2>/dev/null)"; then
+    VERSION="${VERSION}-${BETA}"
+fi
 VERSIONED_DMG="${OUT_DIR}/MacBasilisk-V3X-${VERSION}.dmg"
 
 echo "▸ Staging DMG contents…"
@@ -49,4 +52,4 @@ rm -rf "${STAGE}"
 
 echo "✓ Built ${OUT_DMG} and ${VERSIONED_DMG}"
 echo "  This app is unsigned/self-signed — first launch will trigger a Gatekeeper warning."
-echo "  See the 'Install' section in README.md for the bypass steps to include in release notes."
+echo "  Include signing status, SHA-256 and installation instructions with the release."

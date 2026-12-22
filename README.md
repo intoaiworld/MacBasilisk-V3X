@@ -1,11 +1,15 @@
 <!-- Modified for MacBasilisk V3X by liuru96 on 2026-12-22. -->
+<img src="docs/mark.png" alt="" width="82">
+
 # MacBasilisk V3X
+
+[项目主页](https://liuru96.github.io/MacBasilisk-V3X/) · [下载 DMG](https://github.com/liuru96/MacBasilisk-V3X/releases/download/v1.0.0-beta.1/MacBasilisk-V3X-1.0.0-beta.1.dmg) · [v1.0.0-beta.1 发布说明](https://github.com/liuru96/MacBasilisk-V3X/releases/tag/v1.0.0-beta.1)
 
 [English](README.en.md) · [隐私与权限](PRIVACY.md) · [问题反馈](https://github.com/liuru96/MacBasilisk-V3X/issues) · [上游 MacRazer](https://github.com/SorcRR/MacRazer)
 
 为 **Razer Basilisk V3 X HyperSpeed** 定制的 macOS 中文菜单栏工具。查看电量、调整可用的鼠标设置，或在示意图上选择按键。无需安装 Synapse。
 
-这是 liuru96 维护的独立社区分支，与 Razer 无隶属关系。当前提供开发版源码，未发布经 Apple 公证的安装包。界面以简体中文为主，部分诊断信息保留英文。
+这是 liuru96 维护的独立社区分支，与 Razer 无隶属关系。首个公开测试版采用本地临时签名，未获 Apple 公证，macOS 可能阻止打开。确认来源后打开 DMG，将应用拖入「应用程序」。界面以简体中文为主，部分诊断信息保留英文。
 
 <p align="center"><img src=".github/screenshots/basilisk.png" width="345" alt="单栏主面板，含电池、灵敏度和灯光设置"></p>
 

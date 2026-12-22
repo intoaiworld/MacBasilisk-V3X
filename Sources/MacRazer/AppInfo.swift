@@ -22,7 +22,10 @@ enum AppInfo {
     }
 
     /// For showing a human. "dev" reads as what it is.
-    static var displayVersion: String { version ?? "dev" }
+    static var displayVersion: String {
+        let suffix = Bundle.main.object(forInfoDictionaryKey: "MacBasiliskPrerelease") as? String
+        return (version ?? "dev") + (suffix.map { "-" + $0 } ?? "")
+    }
 
     static var displayBuild: String { build ?? "—" }
 
