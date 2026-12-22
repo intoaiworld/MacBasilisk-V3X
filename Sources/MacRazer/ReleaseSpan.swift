@@ -28,15 +28,16 @@ enum ReleaseSpan {
     /// Drafts are not published and prereleases are not offered by the updater, so neither
     /// belongs in notes about what you are getting. `releases/latest` applied both of these
     /// rules on GitHub's side; asking for the list means applying them here.
-    static func publishable(_ releases: [RemoteRelease]) -> [RemoteRelease] {
+    static func publishable(_ releases: [RemoteRelease], includeBeta: Bool = false) -> [RemoteRelease] {
         releases
-            .filter { !$0.isDraft && !$0.isPrerelease && !$0.version.isEmpty }
+            .filter { !$0.isDraft && !$0.version.isEmpty && (!$0.isPrerelease ||
+                (includeBeta && $0.version.range(of: #"^[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$"#, options: .regularExpression) != nil)) }
             .sorted { VersionCompare.isNewer($0.version, than: $1.version) }
     }
 
     /// What you would gain by updating: everything newer than what you are running.
     static func newer(than current: String, in releases: [RemoteRelease]) -> [RemoteRelease] {
-        publishable(releases).filter { VersionCompare.isNewer($0.version, than: current) }
+        publishable(releases, includeBeta: current.contains("-beta.")).filter { VersionCompare.isNewer($0.version, than: current) }
     }
 
     /// What you just gained: everything after the version you were on, up to and including the
@@ -47,7 +48,7 @@ enum ReleaseSpan {
     /// back to the single release you are on, which is the most that can honestly be claimed.
     static func between(from: String?, upToAndIncluding current: String,
                         in releases: [RemoteRelease]) -> [RemoteRelease] {
-        let upTo = publishable(releases).filter { !VersionCompare.isNewer($0.version, than: current) }
+        let upTo = publishable(releases, includeBeta: current.contains("-beta.")).filter { !VersionCompare.isNewer($0.version, than: current) }
         guard let from, !from.isEmpty else {
             return upTo.first.map { [$0] } ?? []
         }

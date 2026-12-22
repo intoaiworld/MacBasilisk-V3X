@@ -32,7 +32,7 @@ enum AppInfo {
     /// For `VersionCompare`. Deliberately **not** `displayVersion`: "0" sorts older than any
     /// real release, so a dev build always sees an update as available, whereas "dev" parses
     /// to 0 by accident rather than by intent and reads as a bug when you meet it.
-    static var comparableVersion: String { version ?? unversioned }
+    static var comparableVersion: String { version == nil ? unversioned : displayVersion }
     /// A version without the "-dev" a build between releases carries (Scripts/build-app.sh):
     /// "0.8.0-dev" is the 0.8.0 it's built from, so switching between the two isn't an update.
     static func releaseVersion(_ version: String) -> String {

@@ -88,7 +88,7 @@ enum UpdateInstaller {
     /// admin users; a standard user (or an app sitting in someone else's home) isn't, and is
     /// better sent to the DMG up front than failed halfway through.
     static var canInstallInPlace: Bool {
-        guard Bundle.main.object(forInfoDictionaryKey: "MacBasiliskCustomBuild") as? Bool != true, let target = installTarget else { return false }
+        guard signer != nil, let target = installTarget else { return false }
         let fm = FileManager.default
         return fm.isWritableFile(atPath: target.path)
             && fm.isWritableFile(atPath: target.deletingLastPathComponent().path)
@@ -109,7 +109,8 @@ enum UpdateInstaller {
 
         guard let payload = appBundle(atRootOf: mount) else { throw UpdateInstallError.noAppInImage }
         let info = NSDictionary(contentsOf: payload.appendingPathComponent("Contents/Info.plist"))
-        let version = info?["CFBundleShortVersionString"] as? String
+        let suffix = info?["MacBasiliskPrerelease"] as? String
+        let version = (info?["CFBundleShortVersionString"] as? String).map { $0 + (suffix.map { "-" + $0 } ?? "") }
         if let rejection = UpdatePayloadCheck.reject(
             payloadBundleID: info?["CFBundleIdentifier"] as? String, payloadVersion: version,
             expectedBundleID: expectedBundleID, currentVersion: currentVersion
@@ -138,12 +139,14 @@ enum UpdateInstaller {
         // declined to carry), and this is the last moment before a working app is unlinked.
         try verifySignature(of: staged)
 
+        guard let version else { throw UpdateInstallError.signatureInvalid }
+        try UpgradeBackup.save(for: version)
         do {
             _ = try FileManager.default.replaceItemAt(target, withItemAt: staged)
         } catch {
             throw log(.swapFailed(error.localizedDescription))
         }
-        return version ?? currentVersion
+        return version
     }
 
     /// Copy/swap failures depend on disk state, permissions and volume layout — the hardest
@@ -196,19 +199,27 @@ enum UpdateInstaller {
 
     // MARK: - Integrity
 
-    /// Seal integrity, *not* trust: MacRazer is self-signed, so a Gatekeeper assessment
-    /// (`spctl --assess`) would reject every legitimate release. What matters here is that the
-    /// bundle about to replace a working app is byte-for-byte what was signed.
-    ///
-    /// The signing *identity* is deliberately not compared against the running app's. It would
-    /// catch nothing an HTTPS fetch from the project's own releases doesn't already cover, and
-    /// it would brick updates for every existing user the day the maintainer's self-signed
-    /// certificate is regenerated. The cost of an identity change is a re-prompt for Input
-    /// Monitoring, which is recoverable; a stuck updater isn't.
+    // Pin the leaf certificate of the running application. Never accept ad hoc payloads.
+    private static func certificate(_ code: SecStaticCode) -> Data? {
+        var info: CFDictionary?
+        guard SecCodeCopySigningInformation(code, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+              let certs = (info as? [String: Any])?[kSecCodeInfoCertificates as String] as? [SecCertificate],
+              let leaf = certs.first else { return nil }
+        return SecCertificateCopyData(leaf) as Data
+    }
+
+    private static let signer: Data? = {
+        var code: SecCode?
+        guard SecCodeCopySelf([], &code) == errSecSuccess, let code else { return nil }
+        var disk: SecStaticCode?
+        guard SecCodeCopyStaticCode(code, [], &disk) == errSecSuccess, let disk else { return nil }
+        return certificate(disk)
+    }()
+
     private static func verifySignature(of app: URL) throws {
         var code: SecStaticCode?
         guard SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess,
-              let code,
+              let code, let signer, certificate(code) == signer,
               SecStaticCodeCheckValidity(code, SecCSFlags(rawValue: kSecCSCheckAllArchitectures), nil)
                   == errSecSuccess
         else { throw UpdateInstallError.signatureInvalid }

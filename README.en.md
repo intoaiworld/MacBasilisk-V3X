@@ -2,7 +2,7 @@
 
 # MacBasilisk V3X
 
-[Website](https://intoaiworld.github.io/MacBasilisk-V3X/) · [Download DMG](https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0-beta.2/MacBasilisk-V3X-1.0.0-beta.2.dmg) · [v1.0.0-beta.2](https://github.com/intoaiworld/MacBasilisk-V3X/releases/tag/v1.0.0-beta.2)
+[Website](https://intoaiworld.github.io/MacBasilisk-V3X/) · [Download DMG](https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0-beta.3/MacBasilisk-V3X-1.0.0-beta.3.dmg) · [v1.0.0-beta.3](https://github.com/intoaiworld/MacBasilisk-V3X/releases/tag/v1.0.0-beta.3)
 
 [简体中文](README.md) · [Privacy](PRIVACY.md) · [Report an issue](https://github.com/intoaiworld/MacBasilisk-V3X/issues)
 
@@ -14,7 +14,7 @@ Check battery history, estimated runtime and available lighting controls. Select
 
 ![Button mapping with simulated data](.github/screenshots/mapping.png)
 
-Screens use simulated data and programmatically drawn diagrams. The beta is ad hoc signed and not notarized by Apple. macOS may block it. Verify the source before dragging the app to Applications.
+Screens use simulated data and programmatically drawn diagrams. The beta is self-signed and not notarized by Apple. macOS may block it. Verify the source before dragging the app to Applications.
 
 ## Build
 
@@ -33,3 +33,7 @@ The script builds for Apple Silicon and Intel. Quit other mouse utilities first.
 See [CONTRIBUTING.md](CONTRIBUTING.md), [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md). This fork retains the upstream GPL v2 license and per-file licensing notices, including attribution for protocol work from [OpenRazer](https://github.com/openrazer/openrazer).
 
 The GitHub Sponsor button and in-app upstream donation links support SorcRR, the author of MacRazer.
+
+### Updates
+
+Beta builds from beta.3 can install newer releases signed with the same certificate. Automatic installation is opt-in. A change of signing identity may require new permissions. In-app updates back up preferences and optional local images in `~/Library/Application Support/MacBasilisk V3X/Upgrade.plist`. Keep this file private. Place aligned square PNGs in the adjacent Basilisk folder as front.png, side.png and bay.png.

@@ -279,7 +279,7 @@ final class UpdateChecker: ObservableObject {
                                                         github: releaseAPIURL)
             // GitHub's `releases/latest` applied "no drafts, no prereleases" on its side. The
             // list does not, so the rule lives in `ReleaseSpan` now, with tests.
-            let published = ReleaseSpan.publishable(releases)
+            let published = ReleaseSpan.publishable(releases, includeBeta: currentVersion.contains("-beta."))
             guard let newest = published.first else { return }
             let remote = newest.version
             // Only *now* drop a previous dismissal — after the check actually succeeded.

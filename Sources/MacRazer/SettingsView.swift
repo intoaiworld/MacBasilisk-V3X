@@ -660,7 +660,7 @@ struct SettingsView: View {
             enabled: updateChecker.canInstallInPlace
         ) {
             if !updateChecker.canInstallInPlace {
-                sectionNote("定制版仅检查自己的 GitHub 发布页，不自动安装。")
+                sectionNote("请使用带签名的正式安装包，并移到可写的应用程序目录。")
             } else if !updateChecker.autoInstallEnabled {
                 sectionNote("关闭后，菜单栏图标会显示圆点，面板内也会提示更新。")
             }

@@ -67,7 +67,7 @@ final class UpdateInstallerTests: XCTestCase {
 
     /// `UDRW` by default purely for speed — it builds in ~3s against ~11s for the compressed
     /// `UDZO` that releases actually ship, and these tests are about the install logic, not the
-    /// image format. The happy path passes `format: "UDZO"` so the real shape is still covered
+    /// image format. Signer checks passes `format: "UDZO"` so the real shape is still covered
     /// end to end, checksum verification included.
     private func makeDMG(containing app: URL, named name: String, format: String = "UDRW") throws -> URL {
         let stage = root.appendingPathComponent("stage-\(name)", isDirectory: true)
@@ -109,17 +109,17 @@ final class UpdateInstallerTests: XCTestCase {
             expectedBundleID: bundleID ?? self.bundleID, currentVersion: current)
     }
 
-    // MARK: - The happy path
+    // MARK: - Signer checks
 
-    func testReplacesTheInstalledBundleWithTheNewerOne() throws {
+    func testRefusesNewerAdHocBundle() throws {
         let installed = try makeApp(named: "installed", version: "1.0.0", bundleID: bundleID)
         let dmg = try makeDMG(containing: try makeApp(named: "new", version: "2.0.0", bundleID: bundleID),
                               named: "newer", format: "UDZO") // the format releases actually ship
 
-        let reported = try install(dmg, into: installed)
-
-        XCTAssertEqual(reported, "2.0.0")
-        XCTAssertEqual(version(of: installed), "2.0.0", "the bundle on disk was actually swapped")
+        XCTAssertThrowsError(try install(dmg, into: installed)) {
+            XCTAssertEqual($0 as? UpdateInstallError, .signatureInvalid)
+        }
+        XCTAssertEqual(version(of: installed), "1.0.0")
         XCTAssertTrue(FileManager.default.fileExists(
             atPath: installed.appendingPathComponent("Contents/MacOS/MacRazer").path))
         XCTAssertEqual(shell("/usr/bin/codesign", ["--verify", "--strict", installed.path]), 0,

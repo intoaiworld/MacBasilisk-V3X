@@ -25,8 +25,48 @@ enum BasiliskPhoto: String, CaseIterable {
         switch self { case .front: "正面"; case .side: "侧面"; case .bay: "电池仓" }
     }
 
-    // Draw in design coordinates, independent of the working directory or assets.
-    @MainActor static let photos = Dictionary(uniqueKeysWithValues: allCases.map { ($0, $0.drawDiagram()) })
+    // Clip the supplied photographs once at their original resolution.
+    @MainActor static let photos = Dictionary(uniqueKeysWithValues: allCases.map { ($0, $0.load()) })
+    @MainActor private func load() -> NSImage {
+        let url = StoreDirectory.default.appendingPathComponent("Basilisk/" + rawValue + ".png")
+        guard FileManager.default.fileExists(atPath: url.path),
+              let original = NSImage(contentsOf: url) else { return drawDiagram() }
+        let side: CGFloat = self == .front ? 2000 : 447
+        let path = NSBezierPath()
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: side-y) }
+        func m(_ x: CGFloat,_ y: CGFloat) { path.move(to: p(x,y)) }
+        func l(_ x: CGFloat,_ y: CGFloat) { path.line(to: p(x,y)) }
+        func q(_ x: CGFloat,_ y: CGFloat,_ a: CGFloat,_ b: CGFloat) {
+            let start = path.currentPoint, end = p(a,b), c = p(x,y)
+            func control(_ z: CGPoint) -> CGPoint { CGPoint(x:(z.x+2*c.x)/3,y:(z.y+2*c.y)/3) }
+            path.curve(to:end, controlPoint1:control(start), controlPoint2:control(end))
+        }
+        switch self {
+        case .front:
+            m(1011,120); l(1011,66); q(1008,30,975,49); l(688,296); q(648,333,638,393)
+            l(612,574); q(601,572,600,591); l(594,772); q(456,889,447,966); q(411,1240,430,1390)
+            q(432,1421,467,1468); l(654,1745); l(665,1746); l(708,1796); l(703,1804)
+            q(1070,2199,1465,1788); l(1461,1779); l(1495,1725); l(1504,1723)
+            q(1583,1561,1574,1365); l(1560,985); l(1557,705); q(1546,460,1497,245)
+            q(1491,217,1463,197); l(1195,7); q(1168,-6,1167,16); l(1167,140); q(1075,120,1011,120)
+        case .side:
+            m(63,252); q(96,220,141,195); q(151,162,188,166); q(233,144,275,152)
+            q(314,158,332,181); q(338,191,350,222); q(357,237,378,263)
+            l(361,276); q(328,289,279,288); l(230,298); l(168,298); l(125,290); l(113,293); l(92,281); l(82,268); l(78,266)
+        case .bay:
+            m(10,79); l(54,38); q(63,29,99,42); l(98,26); l(146,24); l(166,35); q(245,38,312,107)
+            q(412,199,438,314); l(431,316); q(416,405,318,422); q(285,426,220,407)
+            l(107,378); q(79,356,44,278); l(61,205); l(32,155); l(34,146); q(8,94,10,79)
+        }
+        path.close()
+        let result = NSImage(size: NSSize(width:side,height:side))
+        result.lockFocus()
+        path.addClip()
+        original.draw(in: CGRect(origin:.zero,size:result.size))
+        result.unlockFocus()
+        return result
+    }
+
     @MainActor private func drawDiagram() -> NSImage {
         let side: CGFloat = self == .front ? 2000 : 447
         let path = NSBezierPath()
@@ -172,7 +212,7 @@ struct BasiliskMap: View {
                     }.buttonStyle(.plain).position(s.label)
                 }
             }.frame(width:420,height:330).contentShape(Rectangle()).clipped()
-            Text("点击示意图或标注选择按键").font(.caption).foregroundStyle(.secondary)
+            Text("点击实物图或标注选择按键").font(.caption).foregroundStyle(.secondary)
         }.padding(.vertical,16).background(Color.primary.opacity(0.05),in:RoundedRectangle(cornerRadius:22))
     }
 }

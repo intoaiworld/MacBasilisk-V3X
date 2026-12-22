@@ -1198,7 +1198,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
     /// the ordinary update card, so a broken auto-install can't quietly strand anyone on an
     /// old version.
     private func autoInstallIfEnabled(available: String? = nil) {
-        guard Bundle.main.object(forInfoDictionaryKey: "MacBasiliskCustomBuild") as? Bool != true else { return }
+        guard UpdateInstaller.canInstallInPlace else { return }
         let conditions = AutoInstallPolicy.Conditions(
             availableVersion: available ?? updateChecker.latestVersion,
             enabled: updateChecker.autoInstallEnabled,

@@ -12,6 +12,14 @@ enum VersionCompare {
         // reporting a downgrade as an update. Each component contributes its leading run of
         // digits after any prefix junk ("v1" / "release-1" → 1, "0-beta" → 0), so a tag
         // shape UpdateChecker doesn't strip can't silently reorder releases either.
+        if remote.contains("-beta.") || local.contains("-beta.") {
+            let a = remote.components(separatedBy: "-beta.")
+            let b = local.components(separatedBy: "-beta.")
+            if isNewer(a[0], than: b[0]) { return true }
+            if isNewer(b[0], than: a[0]) { return false }
+            guard b.count == 2 else { return false }
+            return a.count == 1 || (Int(a[1]) ?? 0) > (Int(b[1]) ?? 0)
+        }
         let r = remote.split(separator: ".").map(Self.leadingNumber)
         let l = local.split(separator: ".").map(Self.leadingNumber)
         for i in 0..<max(r.count, l.count) {

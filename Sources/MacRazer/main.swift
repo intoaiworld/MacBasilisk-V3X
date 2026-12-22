@@ -24,6 +24,7 @@ if args.isEmpty || args == ["--show-controls"] {
     // build that can't send one, or once the person has said not to ask.
     if CrashReporting.isAvailable, CrashLogScanner().isOffering { ExceptionNotes().start() }
     let app = NSApplication.shared
+    UpgradeBackup.restoreIfNeeded()
     let delegate = AppDelegate()
     app.delegate = delegate
     app.setActivationPolicy(.accessory) // menu bar only, no Dock icon

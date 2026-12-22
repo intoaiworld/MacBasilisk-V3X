@@ -3,13 +3,13 @@
 
 # MacBasilisk V3X
 
-[项目主页](https://intoaiworld.github.io/MacBasilisk-V3X/) · [下载 DMG](https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0-beta.2/MacBasilisk-V3X-1.0.0-beta.2.dmg) · [v1.0.0-beta.2 发布说明](https://github.com/intoaiworld/MacBasilisk-V3X/releases/tag/v1.0.0-beta.2)
+[项目主页](https://intoaiworld.github.io/MacBasilisk-V3X/) · [下载 DMG](https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0-beta.3/MacBasilisk-V3X-1.0.0-beta.3.dmg) · [v1.0.0-beta.3 发布说明](https://github.com/intoaiworld/MacBasilisk-V3X/releases/tag/v1.0.0-beta.3)
 
 [English](README.en.md) · [隐私与权限](PRIVACY.md) · [问题反馈](https://github.com/intoaiworld/MacBasilisk-V3X/issues) · [上游 MacRazer](https://github.com/SorcRR/MacRazer)
 
 为 **Razer Basilisk V3 X HyperSpeed** 定制的 macOS 中文菜单栏工具。查看电量、调整可用的鼠标设置，或在示意图上选择按键。无需安装 Synapse。
 
-这是 intoaiworld 维护的独立社区分支，与 Razer 无隶属关系。公开测试版采用本地临时签名，未获 Apple 公证，macOS 可能阻止打开。确认来源后打开 DMG，将应用拖入「应用程序」。界面以简体中文为主，部分诊断信息保留英文。
+这是 intoaiworld 维护的独立社区分支，与 Razer 无隶属关系。公开测试版采用固定自签名，未获 Apple 公证，macOS 可能阻止打开。确认来源后打开 DMG，将应用拖入「应用程序」。界面以简体中文为主，部分诊断信息保留英文。
 
 <p align="center"><img src=".github/screenshots/basilisk.png" width="345" alt="单栏主面板，含电池、灵敏度和灯光设置"></p>
 
@@ -48,3 +48,9 @@ open "MacBasilisk V3X.app"
 基于 [SorcRR/MacRazer](https://github.com/SorcRR/MacRazer)，设备协议工作源自 [OpenRazer](https://github.com/openrazer/openrazer)。保留上游 [GPL v2 许可证](LICENSE)、各源文件的许可标记及[贡献声明](NOTICE.md)。[变更记录](CHANGELOG.md)包含上游历史。[参与贡献](CONTRIBUTING.md)。
 
 仓库的 Sponsor 按钮和应用内的原作者赞赏链接均指向上游作者 SorcRR。
+
+### 应用内更新与本机图片
+
+从 beta.3 起，测试版可在设置中检查新版并点「立即安装」，自动安装默认关闭。安装前会核对应用标识、版本和签名证书。首次更换签名或应用标识可能要重新授权。请勿将自签名证书设为系统信任根。
+
+将与示意图对齐的正面、侧面、电池仓方形 PNG 分别命名为 `front.png`、`side.png`、`bay.png`，放入 `~/Library/Application Support/MacBasilisk V3X/Basilisk/` 后重启。缺图时显示示意图。应用内更新前在上级目录写入最近一次备份 `Upgrade.plist`，首次启动时补回缺失项并校验图片和按键映射。备份包含个人偏好，请勿上传。
