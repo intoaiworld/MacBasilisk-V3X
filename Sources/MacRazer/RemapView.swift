@@ -52,7 +52,7 @@ struct RemapView: View {
                     case 2,3,4:
                         Text(selectedKey == 2 ? "滚轮按下" : selectedKey == 3 ? "侧键 4" : "侧键 5").font(.title2.bold())
                         buttonRow(selectedKey).background(Color.primary.opacity(0.05),in:RoundedRectangle(cornerRadius:16))
-                        Text("选择功能后自动保存。选择方向手势，可分别设置单击、上滑、下滑、左滑和右滑。").font(.callout).foregroundStyle(.secondary)
+                        Text(selectedKey == 3 && remapper.mappings[3] == .screenRecording ? "单击开始或停止录制主屏幕，视频无声，存入「影片」。长按 0.6 秒后松开，打开系统录屏工具栏。工具栏选项仅用于从那里发起的录制。" : "选择功能后自动保存。选择方向手势，可分别设置单击、上滑、下滑、左滑和右滑。").font(.callout).foregroundStyle(.secondary)
                         Button("恢复默认") { remapper.setAction(.passthrough, for:selectedKey) }.buttonStyle(.plain).padding(10).modifier(GlassControl())
                         footer
                     case -1:
@@ -520,7 +520,7 @@ struct RemapView: View {
                 .fixedSize(horizontal: true, vertical: false)
             Spacer(minLength: 6)
             // Choosing Gesture… again reopens the editor, with the button's choices kept.
-            RemapActionMenu(label: remapper.actionLabel(for: button),
+            RemapActionMenu(offersRecording: button == 3, label: remapper.actionLabel(for: button),
                             onPick: { remapper.setAction($0, for: button) },
                             onRecord: { recordingButton = button },
                             onGesture: {
@@ -565,6 +565,7 @@ struct RemapView: View {
 /// The actions a button, or one of a gesture's slots, can be set to. One menu for every place
 /// that picks an action, so their lists can't drift apart.
 private struct RemapActionMenu: View {
+    var offersRecording = false
     /// The current action's label, shown as the menu's title.
     let label: String
     /// A button's "None" lets its click through. A gesture slot's does nothing at all.
@@ -609,6 +610,7 @@ private struct RemapActionMenu: View {
         }
         for a in leadingChoices { add("常用",a == .passthrough ? noneTitle : a.label) { onPick(a) } }
         if let onGesture { add("常用","方向手势",!softwareChoicesDisabled,onGesture) }
+        if offersRecording { add("常用","录屏 · 长按设置") { onPick(.screenRecording) } }
         add("常用","录制快捷键…",true,onRecord)
         for p in ButtonRemapper.presets { add("快捷键",p.name) { onPick(p.action) } }
         if offersLaunchpad { add("快捷键",RemapAction.launchpad.label,!softwareChoicesDisabled) { onPick(.launchpad) } }

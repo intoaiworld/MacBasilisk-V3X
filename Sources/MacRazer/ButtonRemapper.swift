@@ -19,6 +19,7 @@ enum RemapAction: Codable, Equatable, Sendable {
     case passthrough
     case keystroke(keyCode: UInt16, modifiers: UInt64, name: String)
     case mouseButton(button: Int, name: String)
+    case screenRecording
     case doubleClick
     case mediaKey(code: Int, name: String)
     case launchpad
@@ -29,6 +30,7 @@ enum RemapAction: Codable, Equatable, Sendable {
         switch self {
         case .passthrough: return "None"
         case .keystroke(_, _, let name), .mouseButton(_, let name), .mediaKey(_, let name): return name
+        case .screenRecording: return "录屏 · 长按设置"
         case .doubleClick: return "Double Click"
         case .launchpad: return LaunchpadApp.label
         case .dpiCycle: return "DPI Cycle"
@@ -289,6 +291,7 @@ final class ButtonRemapper: ObservableObject, @unchecked Sendable {
     /// release is swallowed exactly when its press was (`handle`), as F20's is
     /// (`bridgeKeyIsDown`). Kept across a reinstall of the tap; a fresh press of the button
     /// starts over either way, and none is left once no tap is coming back.
+    private var recordingDown: UInt64?
     private var swallowedPresses: Set<Int> = []
     private var dpiBridgeReadRequested = false
     private var dpiBridgeRestoreAttempted = false
@@ -495,7 +498,7 @@ final class ButtonRemapper: ObservableObject, @unchecked Sendable {
     /// press was.
     @Published var remappingPaused = false {
         didSet {
-            if remappingPaused { gestureHold = nil }
+            if remappingPaused { gestureHold = nil; recordingDown = nil }
             // Waiting for a permission is pointless while the mouse is away.
             if remappingPaused != oldValue { updatePermissionRecheck() }
         }
@@ -610,6 +613,7 @@ final class ButtonRemapper: ObservableObject, @unchecked Sendable {
             removeTap()
             // No tap is coming back to see these presses' releases.
             bridgeKeyIsDown = false
+            recordingDown = nil
             swallowedPresses = []
         }
         refreshCompetingTaps()
@@ -659,6 +663,7 @@ final class ButtonRemapper: ObservableObject, @unchecked Sendable {
     func setAction(_ action: RemapAction, for button: Int) {
         // A hold of this button was started with what it did before.
         if gestureHold?.trigger == button { gestureHold = nil }
+        if button == 3 { recordingDown = nil }
         mappings[button] = action
         seenButtons.insert(button)
         saveMappings()
@@ -670,6 +675,7 @@ final class ButtonRemapper: ObservableObject, @unchecked Sendable {
     /// to a single-button edit from the remap UI, which goes through `setAction`).
     func setMappings(_ new: [Int: RemapAction]) {
         gestureHold = nil
+        recordingDown = nil
         mappings = new
         seenButtons.formUnion(new.keys)
         saveMappings()
@@ -966,6 +972,7 @@ final class ButtonRemapper: ObservableObject, @unchecked Sendable {
             GestureDebugLog.log("TAP DISABLED type=\(type.rawValue)")
             // Events went by unseen, perhaps the release that would have ended a hold.
             gestureHold = nil
+            recordingDown = nil
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return Unmanaged.passUnretained(event)
         }
@@ -1002,6 +1009,14 @@ final class ButtonRemapper: ObservableObject, @unchecked Sendable {
         // never see a press without its release, which leaves the button held down there.
         if type == .otherMouseUp {
             guard swallowedPresses.remove(button) != nil else { return Unmanaged.passUnretained(event) }
+            if button == 3, let start = recordingDown {
+                recordingDown = nil
+                if !remappingPaused, mappings[button] == .screenRecording, event.timestamp >= start {
+                    let settings = RemapAction.keystroke(keyCode: 23, modifiers: CGEventFlags([.maskCommand, .maskShift]).rawValue, name: "录屏设置")
+                    apply(event.timestamp - start >= 600_000_000 ? settings : .screenRecording)
+                }
+                return nil
+            }
             endGesture(trigger: button)
             return nil
         }
@@ -1009,10 +1024,13 @@ final class ButtonRemapper: ObservableObject, @unchecked Sendable {
         // can't linger and swallow the next drags.
         gestureHold = nil
         swallowedPresses.remove(button)
+        if button == 3 { recordingDown = nil }
 
         if let action = mappings[button], action != .passthrough {
             guard remappingPaused else {
-                if case .gesture(let bindings) = action {
+                if button == 3 && action == .screenRecording {
+                    recordingDown = event.timestamp
+                } else if case .gesture(let bindings) = action {
                     beginGesture(bindings, trigger: button)
                 } else {
                     apply(action)
@@ -1212,6 +1230,7 @@ final class ButtonRemapper: ObservableObject, @unchecked Sendable {
         case .passthrough, .dpiCycle, .gesture: break
         case .keystroke(let kc, let mods, _): postKeystroke(keyCode: kc, flags: CGEventFlags(rawValue: mods))
         case .mouseButton(let b, _): postMouseClick(b)
+        case .screenRecording: DispatchQueue.main.async { NativeRecording.shared.toggle() }
         case .doubleClick: postDoubleClick()
         case .mediaKey(let code, _): postMediaKey(code)
         case .launchpad: LaunchpadApp.open()
@@ -1483,6 +1502,7 @@ final class ButtonRemapper: ObservableObject, @unchecked Sendable {
             }
         case .doubleClick, .mediaKey:
             return (privateKeys ? .dpiCycle : .softwareBridge, action)
+        case .screenRecording: return nil
         case .launchpad, .gesture:
             break
         }

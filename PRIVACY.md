@@ -10,3 +10,5 @@
 Bluetooth and some receiver functions may require Bluetooth or Input Monitoring access. Global remapping requires Accessibility access, which may grant broad control over your Mac. Only authorize trusted builds. Revoke access in Privacy & Security when no longer needed. Mappings may affect other pointing devices.
 
 Preferences, battery history and optional diagnostic logs are stored locally. Release checks contact GitHub for this fork and expose normal network metadata including your IP address. Standard packaged builds do not configure upstream analytics, reporting or leaderboard services. Automatic installation is opt-in. Preferences and custom images are backed up locally before in-app updates. External links are subject to each site's policies. GitHub issues are public. Redact identifiers, credentials, paths and other personal data before submitting.
+
+启用侧键录屏后，单击会调用系统工具录制主屏幕可见内容，可能包含私人信息。视频无声，保存在本机「影片」目录，不上传。可点菜单栏停止，或在系统设置中撤销屏幕录制权限。系统工具栏单独发起的录制使用其自身设置。

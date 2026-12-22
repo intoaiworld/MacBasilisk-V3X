@@ -1274,6 +1274,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, UNU
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        NativeRecording.shared.stop()
         // Power-up time played with the popover open, kept as it is now.
         HolidayPowerUps.shared.flush()
         // A quit or an update's relaunch during a gesture hold: cancel its open swipe, or the

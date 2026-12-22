@@ -3,7 +3,7 @@
 
 # MacBasilisk V3X
 
-[项目主页](https://intoaiworld.github.io/MacBasilisk-V3X/) · [下载 DMG](https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0-beta.3/MacBasilisk-V3X-1.0.0-beta.3.dmg) · [v1.0.0-beta.3 发布说明](https://github.com/intoaiworld/MacBasilisk-V3X/releases/tag/v1.0.0-beta.3)
+[项目主页](https://intoaiworld.github.io/MacBasilisk-V3X/) · [下载 DMG](https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0-beta.4/MacBasilisk-V3X-1.0.0-beta.4.dmg) · [v1.0.0-beta.4 发布说明](https://github.com/intoaiworld/MacBasilisk-V3X/releases/tag/v1.0.0-beta.4)
 
 [English](README.en.md) · [隐私与权限](PRIVACY.md) · [问题反馈](https://github.com/intoaiworld/MacBasilisk-V3X/issues) · [上游 MacRazer](https://github.com/SorcRR/MacRazer)
 
@@ -54,3 +54,7 @@ open "MacBasilisk V3X.app"
 从 beta.3 起，测试版可在设置中检查新版并点「立即安装」，自动安装默认关闭。安装前会核对应用标识、版本和签名证书。首次更换签名或应用标识可能要重新授权。请勿将自签名证书设为系统信任根。
 
 将与示意图对齐的正面、侧面、电池仓方形 PNG 分别命名为 `front.png`、`side.png`、`bay.png`，放入 `~/Library/Application Support/MacBasilisk V3X/Basilisk/` 后重启。缺图时显示示意图。应用内更新前在上级目录写入最近一次备份 `Upgrade.plist`，首次启动时补回缺失项并校验图片和按键映射。备份包含个人偏好，请勿上传。
+
+### 侧键 4 录屏
+
+在「自定义按键 → 侧面 → 侧键 4」选择「录屏 · 长按设置」。单击开始或停止录制主屏幕，也可点菜单栏停止。无声 MOV 保存到「影片」。长按 0.6 秒后松开发送 ⇧⌘5，系统工具栏的选项和停止按钮独立管理从那里启动的录制。首次使用需允许屏幕录制。全局映射也可能由其他鼠标的相同按键触发。

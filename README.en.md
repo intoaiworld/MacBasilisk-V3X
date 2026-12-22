@@ -2,7 +2,7 @@
 
 # MacBasilisk V3X
 
-[Website](https://intoaiworld.github.io/MacBasilisk-V3X/) · [Download DMG](https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0-beta.3/MacBasilisk-V3X-1.0.0-beta.3.dmg) · [v1.0.0-beta.3](https://github.com/intoaiworld/MacBasilisk-V3X/releases/tag/v1.0.0-beta.3)
+[Website](https://intoaiworld.github.io/MacBasilisk-V3X/) · [Download DMG](https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0-beta.4/MacBasilisk-V3X-1.0.0-beta.4.dmg) · [v1.0.0-beta.4](https://github.com/intoaiworld/MacBasilisk-V3X/releases/tag/v1.0.0-beta.4)
 
 [简体中文](README.md) · [Privacy](PRIVACY.md) · [Report an issue](https://github.com/intoaiworld/MacBasilisk-V3X/issues)
 
@@ -37,3 +37,7 @@ The GitHub Sponsor button and in-app upstream donation links support SorcRR, the
 ### Updates
 
 Beta builds from beta.3 can install newer releases signed with the same certificate. Automatic installation is opt-in. A change of signing identity may require new permissions. In-app updates back up preferences and optional local images in `~/Library/Application Support/MacBasilisk V3X/Upgrade.plist`. Keep this file private. Place aligned square PNGs in the adjacent Basilisk folder as front.png, side.png and bay.png.
+
+### Side button 4
+
+Select 录屏 · 长按设置 for side button 4. Click to toggle silent main-display recording to Movies. Hold for 0.6 seconds and release for the independent macOS Screenshot toolbar (Shift-Command-5). Screen recording permission is required.
