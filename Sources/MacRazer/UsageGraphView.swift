@@ -26,7 +26,7 @@ struct UsageGraphView: View {
             }
             currentCycleChart
             statsCard
-            trendChart
+            if controller.basiliskBattery == nil { trendChart }
         }
         .padding(16)
         .frame(maxWidth: .infinity)
@@ -45,7 +45,7 @@ struct UsageGraphView: View {
         card {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    sectionLabel("本次充电后", "bolt.fill")
+                    sectionLabel(controller.basiliskBattery == nil ? "本次充电后" : "电量变化", "battery.75")
                     Spacer()
                     // Fixed slot next to the label, not anchored to the hovered point — an
                     // annotation positioned at the mark can overflow the chart's fixed-height
@@ -153,14 +153,45 @@ struct UsageGraphView: View {
     private var statsCard: some View {
         card {
             VStack(alignment: .leading, spacing: 8) {
-                statRow("耗电速度", dischargeRateText)
-                // Periodic so an offline reading's age keeps up, like the popover's subtitle.
-                // idle: only while the usage page is drawn; hourly with the mouse connected.
-                TimelineView(.periodic(from: .now, by: controller.connected ? 3600 : 30)) { _ in
-                    statRow("预计剩余时间", remainingText)
+                if controller.basiliskBattery != nil {
+                    if let usage = controller.basiliskUsage, controller.connected {
+                        Text("按本机使用情况粗估").font(.headline)
+                        if usage.firstPercent < 100 {
+                            Toggle("按新电池 100% 起算（首读 \(usage.firstPercent)%）",
+                                   isOn: $controller.assumesFreshAA)
+                                .toggleStyle(.switch).controlSize(.small).font(.callout)
+                        }
+                        let start = controller.assumesFreshAA ? 100 : usage.firstPercent
+                        statRow("累计在线", String(format: "%.1f 小时", usage.onlineHours))
+                        statRow("估算用电量", "\(start)% → \(usage.currentPercent)%")
+                        if let projection = controller.basiliskProjection {
+                            statRow("每消耗 1% 可用", String(format: "约 %.1f 小时", projection.hoursPerPoint))
+                            statRow("剩余在线时间", projection.remainingLabel)
+                            Text("在线时长 ÷ 已降百分点 × 当前电量。电量会回升，前期误差较大。")
+                                .font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Text("累计在线满 1 小时、电量下降至少 3 个百分点且读数稳定后显示估算。")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Text("不计超过 5 分钟的记录间隔。在线时间包含短暂闲置。")
+                            .font(.caption).foregroundStyle(.secondary)
+                        Divider()
+                    }
+                    Text("一节新 AA 电池的官方续航").font(.headline)
+                    statRow("蓝牙", "最长 \(BasiliskBattery.bluetooth.hours) 小时")
+                    statRow("2.4 GHz · 1000 Hz", "最长 \(BasiliskBattery.receiver.hours) 小时")
+                    Text("以上为新电池参考值。实际续航受电池、灯光和使用习惯影响。")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    statRow("耗电速度", dischargeRateText)
+                    // Periodic so an offline reading's age keeps up, like the popover's subtitle.
+                    // idle: only while the usage page is drawn; hourly with the mouse connected.
+                    TimelineView(.periodic(from: .now, by: controller.connected ? 3600 : 30)) { _ in
+                        statRow("预计剩余时间", remainingText)
+                    }
+                    statRow("距上次充电", sinceChargeText)
+                    statRow("平均每次续航", averageLifeText)
                 }
-                statRow("距上次充电", sinceChargeText)
-                statRow("平均每次续航", averageLifeText)
             }
         }
     }

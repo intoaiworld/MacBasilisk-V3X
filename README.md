@@ -3,7 +3,7 @@
 
 # MacBasilisk V3X
 
-[项目主页](https://intoaiworld.github.io/MacBasilisk-V3X/) · [下载 DMG](https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0-beta.4/MacBasilisk-V3X-1.0.0-beta.4.dmg) · [v1.0.0-beta.4 发布说明](https://github.com/intoaiworld/MacBasilisk-V3X/releases/tag/v1.0.0-beta.4)
+[项目主页](https://intoaiworld.github.io/MacBasilisk-V3X/) · [下载 DMG](https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0-beta.5/MacBasilisk-V3X-1.0.0-beta.5.dmg) · [v1.0.0-beta.5 发布说明](https://github.com/intoaiworld/MacBasilisk-V3X/releases/tag/v1.0.0-beta.5)
 
 [English](README.en.md) · [隐私与权限](PRIVACY.md) · [问题反馈](https://github.com/intoaiworld/MacBasilisk-V3X/issues) · [上游 MacRazer](https://github.com/SorcRR/MacRazer)
 
@@ -57,4 +57,10 @@ open "MacBasilisk V3X.app"
 
 ### 侧键 4 录屏
 
-在「自定义按键 → 侧面 → 侧键 4」选择「录屏 · 长按设置」。单击开始或停止录制主屏幕，也可点菜单栏停止。无声 MOV 保存到「影片」。长按 0.6 秒后松开发送 ⇧⌘5，系统工具栏的选项和停止按钮独立管理从那里启动的录制。首次使用需允许屏幕录制。全局映射也可能由其他鼠标的相同按键触发。
+在「自定义按键 → 侧面 → 侧键 4」选择「录屏 · 长按设置」。单击先框选区域，点击「录制」才开始。按 Esc 取消。录制时再次单击或点菜单栏停止。长按 0.6 秒后松开发送 ⇧⌘5，系统工具栏的选项和停止按钮独立管理从那里启动的录制。首次使用需允许屏幕录制。全局映射也可能由其他鼠标的相同按键触发。
+
+### 电池续航
+
+「电量记录」保留蓝牙和 2.4 GHz 的官方参考时长。累计在线满 1 小时、电量下降至少 3 个百分点且读数稳定后，首页显示个人粗估。计算方法为累计在线小时数 ÷ 已降百分点 × 当前电量百分数。超过 5 分钟的记录间隔不计，短暂闲置仍会计入。电量波动和样本不足会带来较大误差。
+
+默认从本段记录的首次电量算起。如果装入新电池时第一次读数偏低，可在「电量记录」中选择按 100% 起算。此选择仅用于当前设备的本段记录。

@@ -68,7 +68,8 @@ final class BatteryHistory {
     /// at whatever percent it spans), the session rate fit splices them out so idle time
     /// doesn't distort the slope, and an uptick spanning such a gap must clear
     /// `maxGapRecovery` (not the in-cycle +1) before it's read as a recharge.
-    private let maxIdleGap: TimeInterval = 5 * 60
+    static let observationGap: TimeInterval = 5 * 60
+    private let maxIdleGap = BatteryHistory.observationGap
 
     /// A rested cell reads higher than it did under load: after hours offline (Mac asleep,
     /// mouse switched off) the fuel gauge legitimately comes back several percent up —

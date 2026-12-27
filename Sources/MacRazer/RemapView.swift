@@ -52,7 +52,7 @@ struct RemapView: View {
                     case 2,3,4:
                         Text(selectedKey == 2 ? "滚轮按下" : selectedKey == 3 ? "侧键 4" : "侧键 5").font(.title2.bold())
                         buttonRow(selectedKey).background(Color.primary.opacity(0.05),in:RoundedRectangle(cornerRadius:16))
-                        Text(selectedKey == 3 && remapper.mappings[3] == .screenRecording ? "单击开始或停止录制主屏幕，视频无声，存入「影片」。长按 0.6 秒后松开，打开系统录屏工具栏。工具栏选项仅用于从那里发起的录制。" : "选择功能后自动保存。选择方向手势，可分别设置单击、上滑、下滑、左滑和右滑。").font(.callout).foregroundStyle(.secondary)
+                        Text(selectedKey == 3 && remapper.mappings[3] == .screenRecording ? "单击后拖动选框，点「录制」才开始。按 Esc 取消。录制时再按侧键 4 或点菜单栏停止。长按 0.6 秒打开系统工具栏。" : "选择功能后自动保存。选择方向手势，可分别设置单击、上滑、下滑、左滑和右滑。").font(.callout).foregroundStyle(.secondary)
                         Button("恢复默认") { remapper.setAction(.passthrough, for:selectedKey) }.buttonStyle(.plain).padding(10).modifier(GlassControl())
                         footer
                     case -1:

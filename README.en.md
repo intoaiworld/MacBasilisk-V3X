@@ -2,7 +2,7 @@
 
 # MacBasilisk V3X
 
-[Website](https://intoaiworld.github.io/MacBasilisk-V3X/) · [Download DMG](https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0-beta.4/MacBasilisk-V3X-1.0.0-beta.4.dmg) · [v1.0.0-beta.4](https://github.com/intoaiworld/MacBasilisk-V3X/releases/tag/v1.0.0-beta.4)
+[Website](https://intoaiworld.github.io/MacBasilisk-V3X/) · [Download DMG](https://github.com/intoaiworld/MacBasilisk-V3X/releases/download/v1.0.0-beta.5/MacBasilisk-V3X-1.0.0-beta.5.dmg) · [v1.0.0-beta.5](https://github.com/intoaiworld/MacBasilisk-V3X/releases/tag/v1.0.0-beta.5)
 
 [简体中文](README.md) · [Privacy](PRIVACY.md) · [Report an issue](https://github.com/intoaiworld/MacBasilisk-V3X/issues)
 
@@ -40,4 +40,8 @@ Beta builds from beta.3 can install newer releases signed with the same certific
 
 ### Side button 4
 
-Select 录屏 · 长按设置 for side button 4. Click to toggle silent main-display recording to Movies. Hold for 0.6 seconds and release for the independent macOS Screenshot toolbar (Shift-Command-5). Screen recording permission is required.
+Select 录屏 · 长按设置 for side button 4. Click to select an area, then press Record. Escape cancels. Click again during recording to stop. Hold for 0.6 seconds and release for the independent macOS Screenshot toolbar (Shift-Command-5). Screen recording permission is required.
+
+### Battery estimates
+
+After at least one observed hour, a drop of three percentage points and a stable reading, the dashboard estimates remaining hours from observed hours divided by percentage points lost, multiplied by the current percent. Gaps over five minutes are excluded. Short idle periods count. Early projections may vary widely. Battery history shows the manufacturer ratings and an optional 100% starting point for a fresh AA in the current observation window.

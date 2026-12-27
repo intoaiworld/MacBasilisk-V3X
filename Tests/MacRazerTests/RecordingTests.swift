@@ -4,6 +4,11 @@ import CoreGraphics
 @testable import MacRazer
 
 final class RecordingTests: XCTestCase {
+    func testStartsInInteractiveVideoSelection() {
+        let file = URL(fileURLWithPath: "/tmp/test selection.mov")
+        XCTAssertEqual(NativeRecording.arguments(for: file), ["-i", "-U", "-Jvideo", file.path])
+    }
+
     func testSideKeys() throws {
         let suite = UUID().uuidString
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

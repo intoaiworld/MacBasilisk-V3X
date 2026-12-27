@@ -28,6 +28,8 @@ enum BasiliskPhoto: String, CaseIterable {
     // Clip the supplied photographs once at their original resolution.
     @MainActor static let photos = Dictionary(uniqueKeysWithValues: allCases.map { ($0, $0.load()) })
     @MainActor private func load() -> NSImage {
+        // Public previews always use the bundled drawing, even on a customized Mac.
+        if RenderOptions.isActive { return drawDiagram() }
         let url = StoreDirectory.default.appendingPathComponent("Basilisk/" + rawValue + ".png")
         guard FileManager.default.fileExists(atPath: url.path),
               let original = NSImage(contentsOf: url) else { return drawDiagram() }

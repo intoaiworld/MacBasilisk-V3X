@@ -105,6 +105,7 @@ final class MouseController: ObservableObject, @unchecked Sendable {
     /// The most recent trusted battery reading, retained while disconnected.
     @Published private(set) var lastBatterySnapshot: LastBatterySnapshot?
     /// Snapshots of `io`-queue-owned history, republished on the main queue for the usage graph.
+    @Published private(set) var basiliskUsage: BasiliskUsage?
     @Published private(set) var batterySamples: [BatterySample] = []
     /// The last finished cycle's curve, drawn dimmed behind the current one (~2 charges of
     /// context) so the chart doesn't blank out at a recharge.
@@ -1113,7 +1114,8 @@ final class MouseController: ObservableObject, @unchecked Sendable {
 
         case .reading(let pct, let isCharging, let recordSample):
             if recordSample { history.record(percent: pct, charging: isCharging) }
-            let estimateHours = isCharging ? nil : history.estimateHoursRemaining(currentPercent: pct, curveModel: curveModel)
+            let isAA = BasiliskBattery(rawValue: device?.productID ?? 0) != nil
+            let estimateHours = isCharging || isAA ? nil : history.estimateHoursRemaining(currentPercent: pct, curveModel: curveModel)
             let snapshot = LastBatterySnapshot(
                 deviceKey: historyKey ?? String(format: "%04x", device?.productID ?? 0),
                 productID: device?.productID ?? 0,
@@ -1128,7 +1130,7 @@ final class MouseController: ObservableObject, @unchecked Sendable {
             lastBatterySnapshotStore.save(snapshot, previous: previousSnapshot)
             latestBatterySnapshotForIO = snapshot
             let estimate = isCharging ? "Charging" : snapshot.estimateText
-            let snap = historySnapshot()
+            let snap = historySnapshot(includeAA: isAA)
             let chargingNow = observedCharging // immutable capture for the @Sendable publish block
             publishConnected {
                 // A real reading proves the mouse is responding again — a stale "couldn't
@@ -1147,6 +1149,7 @@ final class MouseController: ObservableObject, @unchecked Sendable {
                 self.lowBatteryNotifier.notify(deviceKey: self.deviceKey, deviceName: self.deviceName,
                                                percent: pct, charging: chargingNow)
                 self.update(\.timeEstimate, estimate)
+                self.update(\.basiliskUsage, snap.usage)
                 self.update(\.batterySamples, snap.samples)
                 self.update(\.previousCycleSamples, snap.previous)
                 self.update(\.dischargeRatePerHour, snap.rate)
@@ -3032,8 +3035,9 @@ final class MouseController: ObservableObject, @unchecked Sendable {
     /// io-queue only: snapshot of everything the UI derives from `history`, decimated for
     /// display. Shared by the poll path and the device-swap republish so the two can't
     /// drift (e.g. one of them forgetting the decimation).
-    private func historySnapshot() -> (samples: [BatterySample], previous: [BatterySample], rate: Double?, cycleStart: Date?, cycleStartPct: Int?) {
-        (BatteryHistory.decimatedForDisplay(history.samples),
+    private func historySnapshot(includeAA: Bool) -> (usage: BasiliskUsage?, samples: [BatterySample], previous: [BatterySample], rate: Double?, cycleStart: Date?, cycleStartPct: Int?) {
+        (includeAA ? BasiliskUsage(history.samples) : nil,
+         BatteryHistory.decimatedForDisplay(history.samples),
          BatteryHistory.decimatedForDisplay(history.previousCycleSamples),
          history.currentRatePerHour,
          history.cycleStartedAt,
@@ -3349,7 +3353,7 @@ final class MouseController: ObservableObject, @unchecked Sendable {
             curveModel?.observationInterrupted()
             // Republish everything derived from history immediately so the usage graph doesn't
             // keep showing the previous mouse's curve until the next poll tick.
-            let snap = historySnapshot()
+            let snap = historySnapshot(includeAA: BasiliskBattery(rawValue: pid) != nil)
             let cycles = cycleHistory.cycles
             let avg = cycleHistory.averageCycleDuration.map { $0 / 3600 }
             let loadedProfiles = ProfileStore.profiles(forDevice: key)
@@ -3360,6 +3364,7 @@ final class MouseController: ObservableObject, @unchecked Sendable {
                     self.update(\.batteryPercent, savedSnapshotForKey?.percent)
                     self.update(\.timeEstimate, restoredEstimate)
                 }
+                self.basiliskUsage = snap.usage
                 self.batterySamples = snap.samples
                 self.previousCycleSamples = snap.previous
                 self.dischargeRatePerHour = snap.rate

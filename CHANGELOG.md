@@ -7,6 +7,12 @@ expect rough edges until 1.0.
 
 ## [Unreleased]
 
+## [1.0.0-beta.5] — 2026-12-27
+
+- Side button 4 now opens the macOS area selector before recording. Escape cancels without a save error.
+- Basilisk V3 X shows a rough remaining-hours estimate from local observation time, excluding gaps longer than five minutes. The battery page shows the calculation, fresh-AA starting option and official ratings.
+- Public preview renders use diagrams even when personal images are installed.
+
 ## [1.0.0-beta.2] — 2026-12-22
 
 ### Fixed

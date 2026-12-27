@@ -150,7 +150,7 @@ struct PopoverView: View {
                     }
                 }.buttonStyle(.plain).padding(.top,3).help("电源管理")
                 .popover(isPresented:$showPower) { powerManagementContent.frame(width:300).padding() }
-                Text("AA 电池 · "+batterySubtitle).font(.system(size:12)).foregroundStyle(ink).lineLimit(2)
+                Text(batterySubtitle).font(.system(size:12)).foregroundStyle(ink).lineLimit(2)
             }
             Spacer(minLength:0)
         }.frame(height:148)
@@ -1506,6 +1506,7 @@ struct PopoverView: View {
             if let snapshot = controller.lastBatterySnapshot {
                 let age = LastBatterySnapshot.relativeAgeFormatter.localizedString(for: snapshot.observedAt, relativeTo: Date())
                 if snapshot.wasCharging { return "上次电量：\(snapshot.percent)% · 充电中 · \(age)" }
+                if BasiliskBattery(rawValue: snapshot.productID) != nil { return "上次电量：\(snapshot.percent)% · \(age)" }
                 if let estimate = snapshot.shortEstimateText {
                     return "\(ChineseDisplay.duration(estimate)) · \(age)"
                 }
@@ -1521,6 +1522,10 @@ struct PopoverView: View {
             return "连接已断开，请唤醒鼠标并刷新"
         }
         if controller.charging { return "充电中" }
+        if let projection = controller.basiliskProjection {
+            return "AA 电池 · 剩余" + projection.remainingLabel + "（粗估）"
+        }
+        if let rating = controller.basiliskBattery { return rating.subtitle }
         if let est = controller.timeEstimate { return ChineseDisplay.duration(est) }
         if controller.batteryPercent != nil { return "正在估算剩余时间…" }
         return "正在读取电量…"
